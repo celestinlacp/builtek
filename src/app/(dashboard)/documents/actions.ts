@@ -43,7 +43,12 @@ export async function checkDocumentDuplicate(data: {
   doc_view:     string
   identificador: string
   file_type:    string
-}): Promise<{ exists: boolean; doc?: { id: string; version_number: number; file_name: string | null; display_name: string | null; doc_key: string | null } }> {
+}): Promise<{
+  exists: boolean
+  doc?: { id: string; version_number: number; file_name: string | null; display_name: string | null; doc_key: string | null; emission_date: string | null; author: string | null; uploader: { full_name: string | null; initials: string | null } | null }
+  crossFormat?: boolean
+  crossFormatDoc?: { id: string; doc_key: string | null; file_name: string | null; display_name: string | null; file_type: string | null; version_number: number | null; emission_date: string | null; author: string | null; uploader: { full_name: string | null; initials: string | null } | null }
+}> {
   await getUser()
   const admin = getAdminClient()
 
@@ -80,14 +85,27 @@ export async function checkDocumentDuplicate(data: {
 
   const { data: existing } = await admin
     .from('documents')
-    .select('id, version_number, file_name, display_name, doc_key, name, status, file_type')
+    .select('id, version_number, file_name, display_name, doc_key, name, status, file_type, emission_date, author, uploader:profiles!documents_uploaded_by_fkey(full_name, initials)')
     .eq('workspace_id', data.workspace_id)
     .eq('doc_key', docKey)
     .eq('file_type', data.file_type)
     .eq('is_current', true)
     .maybeSingle()
 
-  if (existing) return { exists: true, doc: existing }
+  if (existing) return { exists: true, doc: existing as any }
+
+  // Si no encontramos mismo formato, buscamos distinto formato con mismo doc_key
+  const { data: crossDoc } = await admin
+    .from('documents')
+    .select('id, version_number, file_name, display_name, doc_key, file_type, emission_date, author, uploader:profiles!documents_uploaded_by_fkey(full_name, initials)')
+    .eq('workspace_id', data.workspace_id)
+    .eq('doc_key', docKey)
+    .neq('file_type', data.file_type)
+    .eq('is_current', true)
+    .maybeSingle()
+
+  if (crossDoc) return { exists: false, crossFormat: true, crossFormatDoc: crossDoc as any }
+
   return { exists: false }
 }
 
@@ -186,6 +204,7 @@ export async function saveDocument(data: {
       .select('id, version_number')
       .eq('workspace_id', data.workspace_id)
       .eq('doc_key', parsed.doc_key)
+      .eq('file_type', data.file_type)   // FIX: filtrar por file_type
       .eq('is_current', true)
       .maybeSingle()
 
@@ -196,8 +215,9 @@ export async function saveDocument(data: {
         is_current: false,
         doc_status: 'archived',
       }).eq('id', existing.id)
+    } else {
+      newVersionNumber = parsed.version_number  // FIX: solo cuando no hay existente
     }
-    newVersionNumber = parsed.version_number
   }
 
   // Generar ref_code con formato {EXT}-P{PROJ_NUM}-{SEQ}
@@ -1008,4 +1028,39 @@ export async function getExtractionElements(
   }
 
   return { data: result.sort((a, b) => b.cantidad - a.cantidad) }
+}
+
+export async function archiveDocument(docId: string) {
+  const { user } = await getUser()
+  const admin = getAdminClient()
+
+  // Obtener workspace_id del documento
+  const { data: doc } = await admin
+    .from('documents')
+    .select('workspace_id, is_current')
+    .eq('id', docId)
+    .single()
+
+  if (!doc) return { error: 'Documento no encontrado' }
+  if (!doc.is_current) return { error: 'El documento ya está archivado' }
+
+  // Verificar que el usuario tiene rol owner o admin
+  const { data: membership } = await admin
+    .from('workspace_members')
+    .select('role')
+    .eq('workspace_id', doc.workspace_id)
+    .eq('user_id', user.id)
+    .single()
+
+  if (!membership || !['owner', 'admin'].includes(membership.role)) {
+    return { error: 'No tienes permiso para archivar documentos' }
+  }
+
+  await admin
+    .from('documents')
+    .update({ is_current: false, doc_status: 'archived' })
+    .eq('id', docId)
+
+  revalidatePath('/documents')
+  return { success: true }
 }
