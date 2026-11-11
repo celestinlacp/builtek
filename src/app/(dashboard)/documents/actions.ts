@@ -186,6 +186,7 @@ export async function saveDocument(data: {
       .select('id, version_number')
       .eq('workspace_id', data.workspace_id)
       .eq('doc_key', parsed.doc_key)
+      .eq('file_type', data.file_type)   // FIX: filtrar por file_type
       .eq('is_current', true)
       .maybeSingle()
 
@@ -196,8 +197,9 @@ export async function saveDocument(data: {
         is_current: false,
         doc_status: 'archived',
       }).eq('id', existing.id)
+    } else {
+      newVersionNumber = parsed.version_number  // FIX: solo cuando no hay existente
     }
-    newVersionNumber = parsed.version_number
   }
 
   // Generar ref_code con formato {EXT}-P{PROJ_NUM}-{SEQ}
