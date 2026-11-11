@@ -3,11 +3,12 @@
 import React, { useState, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Project, Company } from '@/types'
-import { saveDocument, checkDocumentDuplicate, updateDocumentStatus, requestDeleteDocument, approveDeleteRequest, rejectDeleteRequest, deleteDocument, deleteDocumentVersion, deleteArchivedVersion, submitForReview, approveDocument, rejectDocument, replaceDocument, updateProjectCover, createSubproject, updateProjectClassification, createDocumentFolder, renameDocumentFolder, deleteDocumentFolder, moveDocumentToFolder, moveFolderToProject } from './actions'
+import { saveDocument, checkDocumentDuplicate, updateDocumentStatus, requestDeleteDocument, approveDeleteRequest, rejectDeleteRequest, deleteDocument, deleteDocumentVersion, deleteArchivedVersion, submitForReview, approveDocument, rejectDocument, replaceDocument, updateProjectCover, createSubproject, updateProjectClassification, createDocumentFolder, renameDocumentFolder, deleteDocumentFolder, moveDocumentToFolder, moveFolderToProject, archiveDocument } from './actions'
 import { createOficio } from '../oficios/actions'
 import {
   Upload, Download, Trash2, ChevronDown, ChevronRight, ArrowLeft, Package,
   FolderOpen, FolderPlus, Folder, CheckCircle2, Clock, XCircle, Eye, AlertTriangle, ShieldCheck, ShieldX, X, Loader2, History, GitBranch, SlidersHorizontal, Info, RefreshCw, Camera, Plus, Layers, Pencil, Milestone, LayoutList, AlignJustify, Share2, BookOpen, Sparkles,
+  MoreHorizontal, Archive,
 } from 'lucide-react'
 import ProjectBriefTab, { type BriefSection } from './ProjectBriefTab'
 import KotaDashboard from './KotaDashboard'
@@ -81,6 +82,18 @@ type Doc = {
 }
 
 type MicNomenclature = { id: string; segment: string; code: string; name: string; sort_order: number }
+
+type CrossFormatDocInfo = {
+  id: string
+  doc_key: string | null
+  file_name: string | null
+  display_name: string | null
+  file_type: string | null
+  version_number: number | null
+  emission_date: string | null
+  author: string | null
+  uploader: { full_name: string | null; initials: string | null } | null
+}
 
 function formatSize(bytes: number | null) {
   if (!bytes) return '—'
@@ -247,6 +260,7 @@ function UploadModal({
   const [uploadPct,      setUploadPct]      = useState(0)
   const [versionWarning, setVersionWarning] = useState<{ prevVersion: number; newVersion: number } | null>(null)
   const [dupDoc,         setDupDoc]         = useState<Doc | null>(null)
+  const [crossFormatDoc, setCrossFormatDoc] = useState<CrossFormatDocInfo | null>(null)
   const [docView,        setDocView]        = useState(lastConfig?.docView || '')
   const [docViewNum,     setDocViewNum]     = useState(lastConfig?.docViewNum || '')
   const [docElement,     setDocElement]     = useState(lastConfig?.docElement || '')
@@ -298,6 +312,7 @@ function UploadModal({
     setFile(f)
     setVersionWarning(null)
     setDupDoc(null)
+    setCrossFormatDoc(null)
     if (!f) { setFileFormat(null); return }
     // Pre-rellenar nombre descriptivo con nombre del archivo sin extension
     setDisplayName(f.name.replace(/\.[^.]+$/, ''))
@@ -371,13 +386,18 @@ function UploadModal({
     authorCompId = cid
   }
 
-  async function handleUpload(skipDupCheck = false) {
+  async function handleUpload(skipDupCheck = false, mode?: 'replace-cross') {
     if (!file || !projectId) { setError('Selecciona proyecto y archivo'); return }
     if (!identificador) { setError('Selecciona el identificador'); return }
     if (!specialtyCode) { setError('Selecciona la disciplina / especialidad'); return }
     if (!docType) { setError('Selecciona el tipo de documento'); return }
     if (docType === 'PLA' && !docView) { setError('Selecciona el tipo de plano'); return }
     if (!authorSel) { setError('Selecciona el autor o empresa'); return }
+
+    // Si venimos de reemplazar cross-format, archivar el doc existente primero
+    if (mode === 'replace-cross' && crossFormatDoc) {
+      await archiveDocument(crossFormatDoc.id)
+    }
 
     // Detectar si ya existe un documento con la misma clave AEC (server-side, incluye structure_type_code)
     if (!skipDupCheck && identificador && specialtyCode && docType) {
@@ -392,6 +412,10 @@ function UploadModal({
         identificador:  identificador,
         file_type:      fileType,
       })
+      if (dupCheck.crossFormat && dupCheck.crossFormatDoc) {
+        setCrossFormatDoc(dupCheck.crossFormatDoc as CrossFormatDocInfo)
+        return
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if (dupCheck.exists && dupCheck.doc) { setDupDoc(dupCheck.doc as any); return }
     }
@@ -678,6 +702,62 @@ function UploadModal({
             </button>
           </div>
 
+          {/* Popup cross-format — mismo doc_key, distinto formato */}
+          {crossFormatDoc && (
+            <div className="absolute inset-0 z-20 bg-white/[0.97] rounded-2xl flex flex-col items-center justify-center p-7 text-center">
+              <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mb-4 flex-shrink-0">
+                <Info className="w-7 h-7 text-blue-500" />
+              </div>
+              <h3 className="text-base font-bold text-[#1A2744] mb-1">Mismo documento, distinto formato</h3>
+              <p className="text-xs text-slate-500 mb-4 max-w-xs">
+                Ya existe un documento con el mismo identificador en otro formato.
+              </p>
+
+              <div className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-left mb-4">
+                {crossFormatDoc.doc_key && (
+                  <p className="text-[11px] font-mono font-bold text-[#00C2FF] mb-0.5 truncate">{crossFormatDoc.doc_key}</p>
+                )}
+                <p className="text-sm font-semibold text-[#1A2744] leading-snug truncate">
+                  {crossFormatDoc.display_name || crossFormatDoc.file_name}
+                </p>
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
+                  {crossFormatDoc.file_type && (
+                    <span className="text-[10px] font-mono font-bold bg-[#1A2744] text-white px-1.5 py-0.5 rounded">
+                      {crossFormatDoc.file_type}
+                    </span>
+                  )}
+                  {crossFormatDoc.uploader?.full_name && (
+                    <span className="text-[10px] text-slate-500">Subido por: {crossFormatDoc.uploader.full_name}</span>
+                  )}
+                  {crossFormatDoc.emission_date && (
+                    <span className="text-[10px] text-slate-400">{crossFormatDoc.emission_date}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 w-full">
+                <button
+                  onClick={() => setCrossFormatDoc(null)}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => { setCrossFormatDoc(null); handleUpload(true) }}
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#1A2744] text-[#1A2744] text-sm font-semibold hover:bg-slate-50 transition-colors"
+                >
+                  Subir junto al existente
+                </button>
+                <button
+                  onClick={() => { setCrossFormatDoc(null); handleUpload(true, 'replace-cross') }}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#1A2744] hover:bg-[#243660] text-white text-sm font-semibold transition-colors"
+                >
+                  Reemplazar (archivar {crossFormatDoc.file_type})
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Confirmación bloqueante — el usuario debe confirmar explícitamente antes de continuar */}
           {dupDoc && (
             <div className="absolute inset-0 z-20 bg-white/[0.97] rounded-2xl flex flex-col items-center justify-center p-7 text-center">
@@ -712,6 +792,15 @@ function UploadModal({
                     </span>
                   )}
                 </div>
+                {(dupDoc as any).uploader?.full_name && (
+                  <p className="text-[10px] text-slate-500 mt-1">Subido por: {(dupDoc as any).uploader.full_name}</p>
+                )}
+                {(dupDoc as any).author && (
+                  <p className="text-[10px] text-slate-500">Autor: {(dupDoc as any).author}</p>
+                )}
+                {(dupDoc as any).emission_date && (
+                  <p className="text-[10px] text-slate-400">Fecha: {(dupDoc as any).emission_date}</p>
+                )}
               </div>
 
               {/* Tip sobre el botón Reemplazar */}
