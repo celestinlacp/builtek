@@ -51,14 +51,14 @@ export function formatVersionDate(dateStr: string): string {
 function DwgIcon({ size = 56 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DWG">
-      <rect width="56" height="56" rx="10" fill="#EFF6FF" />
+      <rect width="56" height="56" rx="10" fill="#FFF1F2" />
       <text
         x="28" y="40"
         textAnchor="middle"
         fontFamily="system-ui, -apple-system, sans-serif"
         fontWeight="900"
         fontSize="34"
-        fill="#1565C0"
+        fill="#C4001E"
         letterSpacing="-1"
       >A</text>
     </svg>
