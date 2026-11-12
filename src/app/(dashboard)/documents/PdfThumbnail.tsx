@@ -7,9 +7,10 @@ type Status = 'idle' | 'loading' | 'done' | 'error'
 
 type Props = {
   docId: string
+  presignedUrl?: string
 }
 
-export default function PdfThumbnail({ docId }: Props) {
+export default function PdfThumbnail({ docId, presignedUrl }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [status, setStatus]   = useState<Status>('idle')
   const [dataUrl, setDataUrl] = useState<string | null>(null)
@@ -25,7 +26,7 @@ export default function PdfThumbnail({ docId }: Props) {
           renderThumbnail()
         }
       },
-      { rootMargin: '200px' }
+      { rootMargin: '500px' }
     )
 
     observer.observe(el)
@@ -47,10 +48,16 @@ export default function PdfThumbnail({ docId }: Props) {
 
     setStatus('loading')
     try {
-      // Obtener URL presignada
-      const res = await fetch(`/api/documents/presign-read/${docId}`)
-      if (!res.ok) throw new Error('presign-read failed')
-      const { url } = await res.json() as { url: string }
+      // Usar URL presignada del servidor si está disponible, si no obtenerla vía API
+      let url: string
+      if (presignedUrl) {
+        url = presignedUrl
+      } else {
+        const res = await fetch(`/api/documents/presign-read/${docId}`)
+        if (!res.ok) throw new Error('presign-read failed')
+        const data = await res.json() as { url: string }
+        url = data.url
+      }
 
       // Importar pdfjs-dist dinámicamente
       const pdfjsLib = await import('pdfjs-dist')

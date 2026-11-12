@@ -76,6 +76,7 @@ type GridDocCardProps = {
   onDragStart: () => void
   onDragEnd: () => void
   versionDate?: string | null
+  presignedUrl?: string
 }
 
 export function GridDocCard({
@@ -87,6 +88,7 @@ export function GridDocCard({
   onDragStart,
   onDragEnd,
   versionDate,
+  presignedUrl,
 }: GridDocCardProps) {
   const label        = doc.display_name || doc.name
   const isPdf        = doc.file_type === 'pdf' && !!doc.storage_key
@@ -121,7 +123,7 @@ export function GridDocCard({
         onClick={onOpen}
       >
         {isPdf ? (
-          <PdfThumbnail docId={doc.id} />
+          <PdfThumbnail docId={doc.id} presignedUrl={presignedUrl} />
         ) : isDwg ? (
           <DwgIcon size={56} />
         ) : (

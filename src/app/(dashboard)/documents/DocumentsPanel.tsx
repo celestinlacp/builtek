@@ -2021,7 +2021,7 @@ function SubprojectHero({
 
 function ProjectDetailView({
   project, documents, workspaceId, userRole, deleteRequests, currentUserId,
-  subprojects, parentProject, onBack, onUpload, onSelectSub, coverUrls, docFolders, docBrief,
+  subprojects, parentProject, onBack, onUpload, onSelectSub, coverUrls, docFolders, docBrief, pdfPresignedUrls,
 }: {
   project: Project & { kota_data?: Record<string, any> | null }
   documents: Doc[]
@@ -2037,6 +2037,7 @@ function ProjectDetailView({
   coverUrls: Record<string, string>
   docFolders: DocFolder[]
   docBrief: { sections: BriefSection[] } | null
+  pdfPresignedUrls: Record<string, string>
 }) {
   const [selected,         setSelected]         = useState<Set<string>>(new Set())
   const [filterStatus,     setFilterStatus]     = useState('all')
@@ -2915,6 +2916,7 @@ function ProjectDetailView({
                       onDragStart={() => setDraggingDocId(doc.id)}
                       onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
                       versionDate={doc.emission_date ?? doc.created_at}
+                      presignedUrl={pdfPresignedUrls[doc.id]}
                     />
                   ))}
                 </div>
@@ -2953,6 +2955,7 @@ function ProjectDetailView({
                   onDragStart={() => setDraggingDocId(doc.id)}
                   onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
                   versionDate={doc.emission_date ?? doc.created_at}
+                  presignedUrl={pdfPresignedUrls[doc.id]}
                 />
               ))}
             </div>
@@ -3562,7 +3565,7 @@ function ProjectDetailView({
 // ── Componente principal ───────────────────────────────────────────────────────
 
 export default function DocumentsPanel({
-  documents, projects, workspaceId, userRole, deleteRequests, currentUserId, companies, members, micNomenclatures, workspaceOficios, mesasTecnicas, docFolders, docBriefs, coverUrls
+  documents, projects, workspaceId, userRole, deleteRequests, currentUserId, companies, members, micNomenclatures, workspaceOficios, mesasTecnicas, docFolders, docBriefs, coverUrls, pdfPresignedUrls
 }: {
   documents: Doc[]
   projects: Project[]
@@ -3578,6 +3581,7 @@ export default function DocumentsPanel({
   docFolders: DocFolder[]
   docBriefs: { project_id: string; sections: BriefSection[] }[]
   coverUrls: Record<string, string>
+  pdfPresignedUrls: Record<string, string>
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -3656,6 +3660,7 @@ export default function DocumentsPanel({
           coverUrls={coverUrls}
           docFolders={docFolders}
           docBrief={docBriefs.find(b => b.project_id === selectedProject.id) ?? null}
+          pdfPresignedUrls={pdfPresignedUrls}
         />
       )}
 

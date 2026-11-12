@@ -99,16 +99,24 @@ export default async function DocumentsPage() {
 
   // Generar URLs presignadas para portadas de proyectos (evita round-trips individuales por tarjeta)
   const coverUrls: Record<string, string> = {}
+  const pdfPresignedUrls: Record<string, string> = {}
   if (r2IsConfigured()) {
     const projectsWithCovers = projects.filter(p => p.cover_image_url)
-    await Promise.all(
-      projectsWithCovers.map(async (p) => {
+    const pdfDocs = documents.filter((d: any) => d.file_type === 'pdf' && d.storage_key && d.is_current !== false && d.doc_status !== 'deleted')
+    await Promise.all([
+      ...projectsWithCovers.map(async (p) => {
         try {
           const cmd = new GetObjectCommand({ Bucket: R2_BUCKET(), Key: p.cover_image_url! })
           coverUrls[p.id] = await getSignedUrl(getR2Client(), cmd, { expiresIn: 3600 })
-        } catch { /* silencioso — la tarjeta carga sin imagen */ }
-      })
-    )
+        } catch { /* silencioso */ }
+      }),
+      ...pdfDocs.map(async (d: any) => {
+        try {
+          const cmd = new GetObjectCommand({ Bucket: R2_BUCKET(), Key: d.storage_key })
+          pdfPresignedUrls[d.id] = await getSignedUrl(getR2Client(), cmd, { expiresIn: 3600 })
+        } catch { /* silencioso */ }
+      }),
+    ])
   }
 
   const rawMemberIds = (membersRes.data || []).map((m: any) => m.user_id)
@@ -154,6 +162,7 @@ export default async function DocumentsPage() {
         docFolders={docFolders}
         docBriefs={docBriefs}
         coverUrls={coverUrls}
+        pdfPresignedUrls={pdfPresignedUrls}
       />
     </div>
   )
