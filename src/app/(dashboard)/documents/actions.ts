@@ -853,6 +853,15 @@ export async function ensureSpecialtyFolders(
 
   const admin = getAdminClient()
 
+  // Verify that the authenticated user is a member of the requested workspace
+  const { data: membership } = await admin
+    .from('workspace_members')
+    .select('role')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', user.id)
+    .single()
+  if (!membership) throw new Error('Acceso denegado')
+
   // 1. Load project docs with specialty join (only root project, only current)
   const { data: docs } = await admin
     .from('documents')

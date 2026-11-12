@@ -37,8 +37,10 @@ const MONTH_ABBR_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', '
 /** Formats an ISO date string to short Spanish format: "14 Oct. '26" */
 export function formatVersionDate(dateStr: string): string {
   // Parse as local date to avoid UTC offset shifting the day
-  const [year, month, day] = dateStr.substring(0, 10).split('-').map(Number)
-  if (!year || !month || !day) return dateStr
+  const parts = dateStr.substring(0, 10).split('-')
+  if (parts.length !== 3) return ''
+  const [year, month, day] = parts.map(Number)
+  if (!year || !month || !day) return ''
   const monthAbbr = MONTH_ABBR_ES[month - 1] ?? ''
   const yearShort = String(year).slice(-2)
   return `${day} ${monthAbbr}. '${yearShort}`
