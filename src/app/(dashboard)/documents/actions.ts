@@ -924,11 +924,17 @@ export async function ensureSpecialtyFolders(
   function specCodeSmart(docKey: string | null, docType: string | null): string | null {
     if (!docKey) return null
     const parts = docKey.split('-')
+    // If doc_type is known, find it in key and return the next segment
     if (docType) {
       const idx = parts.lastIndexOf(docType)
       if (idx >= 0 && idx + 1 < parts.length) return parts[idx + 1]
     }
-    return parts[3] ?? null
+    // Fallback: if parts[3] is a known specialty use it, otherwise try parts[4]
+    const p3 = parts[3] ?? null
+    const p4 = parts[4] ?? null
+    if (p3 && nameMap[p3]) return p3
+    if (p4 && nameMap[p4]) return p4
+    return p3
   }
   function getCode(doc: RawDoc): string | null {
     const explicit = (doc.specialty_code ?? '').trim()
