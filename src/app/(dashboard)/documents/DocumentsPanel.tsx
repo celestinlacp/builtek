@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Project, Company } from '@/types'
 import { saveDocument, checkDocumentDuplicate, updateDocumentStatus, requestDeleteDocument, approveDeleteRequest, rejectDeleteRequest, deleteDocument, deleteDocumentVersion, deleteArchivedVersion, submitForReview, approveDocument, rejectDocument, replaceDocument, updateProjectCover, createSubproject, updateProjectClassification, createDocumentFolder, renameDocumentFolder, deleteDocumentFolder, moveDocumentToFolder, moveFolderToProject, archiveDocument } from './actions'
@@ -2044,6 +2044,7 @@ function ProjectDetailView({
   const [filterProject,    setFilterProject]    = useState(project.id)
   const [filterDocType,    setFilterDocType]    = useState('all')
   const [sortMode,         setSortMode]         = useState<'discipline' | 'recent' | 'folder' | 'grid'>('grid')
+  const [gridDrillFolder,  setGridDrillFolder]  = useState<DocFolder | null>(null)
   const [viewingDoc,       setViewingDoc]       = useState<{ id: string; name: string } | null>(null)
   const [slideDoc,         setSlideDoc]         = useState<Doc | null>(null)
   const [replaceDoc,       setReplaceDoc]       = useState<Doc | null>(null)
@@ -2081,6 +2082,11 @@ function ProjectDetailView({
   const [moveFolderSpec,   setMoveFolderSpec]   = useState('')  // specialty code
   const [savingMoveFolder, setSavingMoveFolder] = useState(false)
   const [openMenuId,       setOpenMenuId]       = useState<string | null>(null)
+
+  // ── Reset drill-down on project change ──────────────────────────────────────
+  useEffect(() => {
+    setGridDrillFolder(null)
+  }, [project.id])
 
   // ── Handler modal global de nueva carpeta ───────────────────────────────────
   async function handleCreateFolderModal() {
@@ -2627,19 +2633,19 @@ function ProjectDetailView({
         <div className="flex items-center gap-2">
           {/* Toggle vista disciplina / carpetas / recientes */}
           <div className="flex items-center rounded-lg border border-slate-200 overflow-hidden">
-            <button onClick={() => setSortMode('discipline')} title="Agrupar por disciplina"
+            <button onClick={() => { setGridDrillFolder(null); setSortMode('discipline') }} title="Agrupar por disciplina"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'discipline' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <AlignJustify className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setSortMode('folder')} title="Vista por carpetas"
+            <button onClick={() => { setGridDrillFolder(null); setSortMode('folder') }} title="Vista por carpetas"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'folder' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <FolderOpen className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setSortMode('recent')} title="Recientes primero"
+            <button onClick={() => { setGridDrillFolder(null); setSortMode('recent') }} title="Recientes primero"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'recent' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <LayoutList className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setSortMode('grid')} title="Vista grid"
+            <button onClick={() => { setGridDrillFolder(null); setSortMode('grid') }} title="Vista grid"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'grid' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <LayoutGrid className="w-3.5 h-3.5" />
             </button>
@@ -2859,6 +2865,47 @@ function ProjectDetailView({
           const allProjectIds = new Set([project.id, ...subprojects.map((s: { id: string }) => s.id)])
           const allFolders    = folders.filter(f => allProjectIds.has(f.project_id))
           const gridDocs      = filtered.filter(d => d.is_current !== false)
+
+          // Drill-down: show contents of selected folder
+          if (gridDrillFolder) {
+            const drillDocs = gridDocs.filter(d => d.folder_id === gridDrillFolder.id)
+            return (
+              <div>
+                {/* Breadcrumb + Atrás */}
+                <div className="flex items-center gap-2 mb-3">
+                  <button
+                    onClick={() => setGridDrillFolder(null)}
+                    className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1A2744] transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Atrás
+                  </button>
+                  <span className="text-xs text-slate-300">›</span>
+                  <span className="text-xs text-slate-500">Documentos</span>
+                  <span className="text-xs text-slate-300">›</span>
+                  <span className="text-xs font-semibold text-[#1A2744]">{gridDrillFolder.name}</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                  {drillDocs.map(doc => (
+                    <GridDocCard
+                      key={doc.id}
+                      doc={doc}
+                      isSelected={selected.has(doc.id)}
+                      onOpen={() => setSlideDoc(doc)}
+                      onSelect={() => toggleDoc(doc.id)}
+                      draggable
+                      onDragStart={() => setDraggingDocId(doc.id)}
+                      onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
+                      versionDate={doc.emission_date ?? doc.created_at}
+                    />
+                  ))}
+                </div>
+              </div>
+            )
+          }
+
+          // Normal grid: folders + docs without folder_id
+          const rootGridDocs = gridDocs.filter(d => d.folder_id === null)
           return (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               {/* Carpetas primero */}
@@ -2869,15 +2916,15 @@ function ProjectDetailView({
                     key={folder.id}
                     folder={folder}
                     isDragTarget={isDragTarget}
-                    onClick={() => setSortMode('folder')}
+                    onClick={() => setGridDrillFolder(folder)}
                     onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
                     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
                     onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
                   />
                 )
               })}
-              {/* Documentos */}
-              {gridDocs.map(doc => (
+              {/* Documentos sin carpeta */}
+              {rootGridDocs.map(doc => (
                 <GridDocCard
                   key={doc.id}
                   doc={doc}
@@ -2887,6 +2934,7 @@ function ProjectDetailView({
                   draggable
                   onDragStart={() => setDraggingDocId(doc.id)}
                   onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
+                  versionDate={doc.emission_date ?? doc.created_at}
                 />
               ))}
             </div>
