@@ -1,0 +1,179 @@
+'use client'
+
+import { Folder, Eye } from 'lucide-react'
+import { FileTypeIcon } from '@/components/ui/FileTypeIcon'
+import PdfThumbnail from './PdfThumbnail'
+
+// ── Tipos locales ────────────────────────────────────────────────────────────
+
+type Doc = {
+  id: string
+  name: string
+  file_name: string | null
+  display_name: string | null
+  storage_key: string | null
+  file_type: string | null
+  file_size: number | null
+  [key: string]: unknown
+}
+
+type DocFolder = {
+  id: string
+  project_id: string
+  specialty_code: string
+  name: string
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatSize(bytes: number | null): string {
+  if (!bytes) return ''
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+// ── GridDocCard ──────────────────────────────────────────────────────────────
+
+type GridDocCardProps = {
+  doc: Doc
+  onOpen: () => void
+  onSelect: () => void
+  isSelected: boolean
+  draggable: boolean
+  onDragStart: () => void
+  onDragEnd: () => void
+}
+
+export function GridDocCard({
+  doc,
+  onOpen,
+  onSelect,
+  isSelected,
+  draggable,
+  onDragStart,
+  onDragEnd,
+}: GridDocCardProps) {
+  const label        = doc.display_name || doc.name
+  const isPdf        = doc.file_type === 'pdf' && !!doc.storage_key
+  const fileTypeStr  = doc.file_type ?? 'other'
+
+  return (
+    <div
+      draggable={draggable}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      className={`relative flex flex-col rounded-xl border transition-all cursor-grab active:cursor-grabbing group
+        ${isSelected
+          ? 'border-[#00C2FF] bg-[#00C2FF]/5 shadow-sm'
+          : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+        }`}
+    >
+      {/* Checkbox — siempre visible */}
+      <div className="absolute top-2 left-2 z-10">
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={onSelect}
+          onClick={e => e.stopPropagation()}
+          className="w-3.5 h-3.5 accent-[#1A2744] cursor-pointer"
+        />
+      </div>
+
+      {/* Área de thumbnail */}
+      <div
+        className="relative h-[120px] w-full rounded-t-xl overflow-hidden flex items-center justify-center bg-slate-50"
+        onClick={onOpen}
+      >
+        {isPdf ? (
+          <PdfThumbnail docId={doc.id} />
+        ) : (
+          <FileTypeIcon fileType={fileTypeStr} size={56} />
+        )}
+
+        {/* Overlay de acciones al hover */}
+        <div className="absolute inset-0 bg-[#1A2744]/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+          <button
+            onClick={e => { e.stopPropagation(); onOpen() }}
+            className="bg-white/20 hover:bg-white/30 text-white rounded-lg p-1.5 transition-colors"
+            title="Ver documento"
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="px-2 py-2" onClick={onOpen}>
+        <p
+          className="text-[11px] font-semibold text-[#1A2744] leading-snug line-clamp-2 cursor-pointer"
+          title={label}
+        >
+          {label}
+        </p>
+        <div className="flex items-center gap-1 mt-0.5">
+          {doc.file_type && (
+            <span className="text-[9px] font-bold uppercase text-slate-400">{doc.file_type}</span>
+          )}
+          {doc.file_size && doc.file_type && (
+            <span className="text-[9px] text-slate-300">·</span>
+          )}
+          {doc.file_size && (
+            <span className="text-[9px] text-slate-400">{formatSize(doc.file_size)}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── GridFolderCard ───────────────────────────────────────────────────────────
+
+type GridFolderCardProps = {
+  folder: DocFolder
+  onClick: () => void
+  isDragTarget: boolean
+  onDragOver: (e: React.DragEvent) => void
+  onDragLeave: (e: React.DragEvent) => void
+  onDrop: (e: React.DragEvent) => void
+}
+
+export function GridFolderCard({
+  folder,
+  onClick,
+  isDragTarget,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+}: GridFolderCardProps) {
+  return (
+    <div
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onClick={onClick}
+      className={`flex flex-col rounded-xl border transition-all cursor-pointer
+        ${isDragTarget
+          ? 'border-[#00C2FF] bg-[#00C2FF]/10 ring-2 ring-[#00C2FF]/30'
+          : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+        }`}
+    >
+      {/* Área de ícono */}
+      <div className="h-[120px] flex items-center justify-center bg-slate-50 rounded-t-xl">
+        <Folder className="w-12 h-12 text-[#00C2FF]" />
+      </div>
+
+      {/* Footer */}
+      <div className="px-2 py-2">
+        <p
+          className="text-[11px] font-semibold text-[#1A2744] leading-snug line-clamp-2"
+          title={folder.name}
+        >
+          {folder.name}
+        </p>
+        {folder.specialty_code && (
+          <span className="text-[9px] font-mono text-slate-400 uppercase">{folder.specialty_code}</span>
+        )}
+      </div>
+    </div>
+  )
+}
