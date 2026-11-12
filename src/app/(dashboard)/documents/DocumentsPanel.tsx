@@ -8,13 +8,14 @@ import { createOficio } from '../oficios/actions'
 import {
   Upload, Download, Trash2, ChevronDown, ChevronRight, ArrowLeft, Package,
   FolderOpen, FolderPlus, Folder, CheckCircle2, Clock, XCircle, Eye, AlertTriangle, ShieldCheck, ShieldX, X, Loader2, History, GitBranch, SlidersHorizontal, Info, RefreshCw, Camera, Plus, Layers, Pencil, Milestone, LayoutList, AlignJustify, Share2, BookOpen, Sparkles,
-  MoreHorizontal, Archive,
+  MoreHorizontal, Archive, LayoutGrid,
 } from 'lucide-react'
 import ProjectBriefTab, { type BriefSection } from './ProjectBriefTab'
 import KotaDashboard from './KotaDashboard'
 import DocumentMetricsTab from './DocumentMetricsTab'
 import { parseDocKey, TIPO_PLANO_DEFAULT, TIPO_DOC_DEFAULT, detectFileFormat } from './utils'
 import DocumentSlideOver from './DocumentSlideOver'
+import { GridDocCard, GridFolderCard } from './GridDocCard'
 import { ShareProjectModal } from '../admin/ShareProjectModal'
 
 type OfiEntry    = { id: string; no_oficio: string | null; asunto: string; tipo: string; proyecto_id: string | null; especialidad: string | null }
@@ -2042,7 +2043,7 @@ function ProjectDetailView({
   const [filterSpecialty,  setFilterSpecialty]  = useState('all')
   const [filterProject,    setFilterProject]    = useState(project.id)
   const [filterDocType,    setFilterDocType]    = useState('all')
-  const [sortMode,         setSortMode]         = useState<'discipline' | 'recent' | 'folder'>('discipline')
+  const [sortMode,         setSortMode]         = useState<'discipline' | 'recent' | 'folder' | 'grid'>('grid')
   const [viewingDoc,       setViewingDoc]       = useState<{ id: string; name: string } | null>(null)
   const [slideDoc,         setSlideDoc]         = useState<Doc | null>(null)
   const [replaceDoc,       setReplaceDoc]       = useState<Doc | null>(null)
@@ -2638,6 +2639,10 @@ function ProjectDetailView({
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'recent' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <LayoutList className="w-3.5 h-3.5" />
             </button>
+            <button onClick={() => setSortMode('grid')} title="Vista grid"
+              className={`px-2.5 py-1.5 transition-colors ${sortMode === 'grid' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           {/* Botón ZIP */}
@@ -2848,6 +2853,45 @@ function ProjectDetailView({
             )
           })()}
         </div>
+      ) : sortMode === 'grid' ? (
+        /* ── Vista grid ── */
+        (() => {
+          const allProjectIds = new Set([project.id, ...subprojects.map((s: { id: string }) => s.id)])
+          const allFolders    = folders.filter(f => allProjectIds.has(f.project_id))
+          const gridDocs      = filtered.filter(d => d.is_current !== false)
+          return (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              {/* Carpetas primero */}
+              {allFolders.map(folder => {
+                const isDragTarget = dragOverTarget === folder.id
+                return (
+                  <GridFolderCard
+                    key={folder.id}
+                    folder={folder}
+                    isDragTarget={isDragTarget}
+                    onClick={() => setSortMode('folder')}
+                    onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
+                    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
+                    onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
+                  />
+                )
+              })}
+              {/* Documentos */}
+              {gridDocs.map(doc => (
+                <GridDocCard
+                  key={doc.id}
+                  doc={doc}
+                  isSelected={selected.has(doc.id)}
+                  onOpen={() => setSlideDoc(doc)}
+                  onSelect={() => toggleDoc(doc.id)}
+                  draggable
+                  onDragStart={() => setDraggingDocId(doc.id)}
+                  onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
+                />
+              ))}
+            </div>
+          )
+        })()
       ) : (
         <div className="space-y-6">
           {Object.entries(displayGroups).map(([group, docs]) => {
