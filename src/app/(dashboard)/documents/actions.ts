@@ -237,6 +237,7 @@ export async function saveDocument(data: {
     project_id:       data.project_id,
     workspace_id:     data.workspace_id,
     specialty_id:     data.specialty_id,
+    specialty_code:   data.specialty_code || null,
     name:             data.display_name || builtekId || data.file_name,
     file_name:        data.file_name,
     display_name:     data.display_name || builtekId || null,
@@ -886,10 +887,10 @@ export async function ensureSpecialtyFolders(
     .single()
   if (!membership) throw new Error('Acceso denegado')
 
-  // 1. Load project docs — specialty_code text + doc_key como fallback
+  // 1. Load project docs — specialty_code text + specialty join + doc_key como fallbacks
   const { data: docs } = await admin
     .from('documents')
-    .select('id, folder_id, specialty_code, doc_key')
+    .select('id, folder_id, specialty_code, doc_key, specialty:specialties(code, name)')
     .eq('project_id', projectId)
     .eq('workspace_id', workspaceId)
     .eq('is_current', true)
@@ -897,12 +898,26 @@ export async function ensureSpecialtyFolders(
 
   if (!docs?.length) return { created: 0, moved: 0 }
 
-  // Helper: obtener código de especialidad del doc (specialty_code explícito o extraído del doc_key)
-  type RawDoc = { id: string; folder_id: string | null; specialty_code: string | null; doc_key: string | null }
+  // Helper: obtener código de especialidad del doc
+  // Prioridad: specialty_code text → specialty join (FK) → doc_key parts[3]
+  type RawDoc = {
+    id: string
+    folder_id: string | null
+    specialty_code: string | null
+    doc_key: string | null
+    specialty: { code: string; name: string }[] | null
+  }
   function getCode(doc: RawDoc): string | null {
     const explicit = (doc.specialty_code ?? '').trim()
     if (explicit) return explicit
+    const joinCode = Array.isArray(doc.specialty) ? doc.specialty[0]?.code : (doc.specialty as any)?.code
+    if (joinCode) return joinCode
     return specCodeFromDocKey(doc.doc_key)
+  }
+  function getFolderName(doc: RawDoc, code: string): string {
+    const joinName = Array.isArray(doc.specialty) ? doc.specialty[0]?.name : (doc.specialty as any)?.name
+    if (joinName) return joinName
+    return SPECIALTY_NAME_MAP[code] || code
   }
 
   // 2. Load existing folders for this project
@@ -916,20 +931,21 @@ export async function ensureSpecialtyFolders(
     if (f.specialty_code) folderByCode[f.specialty_code] = f.id
   }
 
-  // 3. Determine which specialty codes need folders
-  const neededCodes = new Set<string>()
+  // 3. Determine which specialty codes need folders (and best available name)
+  const neededCodes = new Map<string, string>()  // code → folder name
 
   for (const doc of (docs as RawDoc[])) {
     const code = getCode(doc)
     if (!code) continue
-    neededCodes.add(code)
+    if (!neededCodes.has(code)) {
+      neededCodes.set(code, getFolderName(doc, code))
+    }
   }
 
   // 4. Create missing folders
   let created = 0
-  for (const code of neededCodes) {
+  for (const [code, name] of neededCodes) {
     if (folderByCode[code]) continue  // already exists
-    const name = SPECIALTY_NAME_MAP[code] || code
     const { data: newFolder, error } = await admin
       .from('document_folders')
       .insert({ project_id: projectId, specialty_code: code, name, created_by: user.id })

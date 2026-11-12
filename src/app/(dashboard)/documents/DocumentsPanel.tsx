@@ -2098,13 +2098,10 @@ function ProjectDetailView({
   useEffect(() => {
     if (lastAutoCreatedProject.current === project.id) return
     lastAutoCreatedProject.current = project.id
-    ensureSpecialtyFolders(project.id, workspaceId).then(({ created, moved }) => {
-      if (created > 0 || moved > 0) {
-        // Optimistic: reload folders from server
-        router.refresh()
-      }
-    }).catch(() => {
-      // Silently ignore errors — non-blocking
+    ensureSpecialtyFolders(project.id, workspaceId).then(() => {
+      router.refresh()
+    }).catch((err) => {
+      console.error('[ensureSpecialtyFolders]', err)
     })
   }, [project.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
