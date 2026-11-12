@@ -179,6 +179,7 @@ type GridFolderCardProps = {
   onDragLeave: (e: React.DragEvent) => void
   onDrop: (e: React.DragEvent) => void
   onRename: () => void
+  latestDate?: string
 }
 
 export function GridFolderCard({
@@ -189,6 +190,7 @@ export function GridFolderCard({
   onDragLeave,
   onDrop,
   onRename,
+  latestDate,
 }: GridFolderCardProps) {
   return (
     <div
@@ -223,9 +225,14 @@ export function GridFolderCard({
         >
           {folder.name}
         </p>
-        {folder.specialty_code && (
-          <span className="text-[9px] font-mono text-slate-400 uppercase">{folder.specialty_code}</span>
-        )}
+        <div className="flex items-center justify-between mt-0.5">
+          {folder.specialty_code && (
+            <span className="text-[9px] font-mono text-slate-400 uppercase">{folder.specialty_code}</span>
+          )}
+          {latestDate && (
+            <span className="text-[9px] text-slate-400">{formatVersionDate(latestDate)}</span>
+          )}
+        </div>
       </div>
     </div>
   )

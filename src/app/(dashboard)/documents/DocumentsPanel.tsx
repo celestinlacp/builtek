@@ -2885,6 +2885,16 @@ function ProjectDetailView({
           const allFolders    = folders.filter(f => allProjectIds.has(f.project_id))
           const gridDocs      = filtered.filter(d => d.is_current !== false)
 
+          // Latest doc date per folder (for folder card subtitle)
+          const latestDateByFolder: Record<string, string> = {}
+          gridDocs.forEach(d => {
+            if (!d.folder_id) return
+            const date = d.emission_date ?? d.created_at
+            if (date && (!latestDateByFolder[d.folder_id] || date > latestDateByFolder[d.folder_id])) {
+              latestDateByFolder[d.folder_id] = date
+            }
+          })
+
           // Drill-down: show contents of selected folder
           if (gridDrillFolder) {
             const drillDocs = gridDocs.filter(d => d.folder_id === gridDrillFolder.id)
@@ -2941,6 +2951,7 @@ function ProjectDetailView({
                     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
                     onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
                     onRename={() => { setEditingFolderId(folder.id); setEditingFolderName(folder.name) }}
+                    latestDate={latestDateByFolder[folder.id]}
                   />
                 )
               })}
@@ -3714,7 +3725,13 @@ export default function DocumentsPanel({
           workspaceOficios={workspaceOficios}
           mesasTecnicas={mesasTecnicas}
           lastConfig={lastUploadConfig}
-          onClose={() => setShowUpload(false)}
+          onClose={async () => {
+            setShowUpload(false)
+            if (selectedProjectId) {
+              try { await ensureSpecialtyFolders(selectedProjectId, workspaceId) } catch { /* ignore */ }
+            }
+            router.refresh()
+          }}
           onSaved={(config) => setLastUploadConfig(config)}
         />
       )}
