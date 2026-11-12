@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Project, Company } from '@/types'
-import { saveDocument, checkDocumentDuplicate, updateDocumentStatus, requestDeleteDocument, approveDeleteRequest, rejectDeleteRequest, deleteDocument, deleteDocumentVersion, deleteArchivedVersion, submitForReview, approveDocument, rejectDocument, replaceDocument, updateProjectCover, createSubproject, updateProjectClassification, createDocumentFolder, renameDocumentFolder, deleteDocumentFolder, moveDocumentToFolder, moveFolderToProject, archiveDocument } from './actions'
+import { saveDocument, checkDocumentDuplicate, updateDocumentStatus, requestDeleteDocument, approveDeleteRequest, rejectDeleteRequest, deleteDocument, deleteDocumentVersion, deleteArchivedVersion, submitForReview, approveDocument, rejectDocument, replaceDocument, updateProjectCover, createSubproject, updateProjectClassification, createDocumentFolder, renameDocumentFolder, deleteDocumentFolder, moveDocumentToFolder, moveFolderToProject, archiveDocument, ensureSpecialtyFolders } from './actions'
 import { createOficio } from '../oficios/actions'
 import {
   Upload, Download, Trash2, ChevronDown, ChevronRight, ArrowLeft, Package,
@@ -2087,6 +2087,21 @@ function ProjectDetailView({
   useEffect(() => {
     setGridDrillFolder(null)
   }, [project.id])
+
+  // ── Auto-create specialty folders on project load ────────────────────────────
+  const lastAutoCreatedProject = useRef<string>('')
+  useEffect(() => {
+    if (lastAutoCreatedProject.current === project.id) return
+    lastAutoCreatedProject.current = project.id
+    ensureSpecialtyFolders(project.id, workspaceId).then(({ created, moved }) => {
+      if (created > 0 || moved > 0) {
+        // Optimistic: reload folders from server
+        router.refresh()
+      }
+    }).catch(() => {
+      // Silently ignore errors — non-blocking
+    })
+  }, [project.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Handler modal global de nueva carpeta ───────────────────────────────────
   async function handleCreateFolderModal() {

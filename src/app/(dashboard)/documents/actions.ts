@@ -778,6 +778,25 @@ export async function replaceDocument(data: {
   return { success: true }
 }
 
+// ── Specialty name fallback map ───────────────────────────────────────────────
+
+export const SPECIALTY_NAME_MAP: Record<string, string> = {
+  AARQ: 'Arquitectura',
+  EEST: 'Estructuras',
+  ESTR: 'Estructuras',
+  HIDR: 'Hidráulica',
+  INST: 'Instalaciones',
+  ELEC: 'Eléctrico',
+  MECA: 'Mecánico',
+  VIAL: 'Vialidades',
+  TOPO: 'Topografía',
+  GEOT: 'Geotecnia',
+  GEOM: 'Geométrico',
+  AMBI: 'Ambiental',
+  SEGU: 'Seguridad',
+  CIVI: 'Civil',
+}
+
 // ── Document Folders ──────────────────────────────────────────────────────────
 
 export async function createDocumentFolder(data: {
@@ -817,6 +836,99 @@ export async function moveDocumentToFolder(docId: string, folderId: string | nul
   const { error } = await admin.from('documents').update({ folder_id: folderId }).eq('id', docId)
   if (error) throw new Error(error.message)
   revalidatePath('/documents')
+}
+
+/**
+ * Creates specialty folders for all specialties present in a project's documents,
+ * and moves documents without a folder_id to their corresponding folder.
+ * Silently skips duplicates; never moves docs already in a folder.
+ */
+export async function ensureSpecialtyFolders(
+  projectId: string,
+  workspaceId: string
+): Promise<{ created: number; moved: number }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const admin = getAdminClient()
+
+  // 1. Load project docs with specialty join (only root project, only current)
+  const { data: docs } = await admin
+    .from('documents')
+    .select('id, folder_id, specialty_id, specialty:specialties(name, code)')
+    .eq('project_id', projectId)
+    .eq('workspace_id', workspaceId)
+    .eq('is_current', true)
+    .neq('doc_status', 'deleted')
+
+  if (!docs?.length) return { created: 0, moved: 0 }
+
+  // 2. Load existing folders for this project
+  const { data: existingFolders } = await admin
+    .from('document_folders')
+    .select('id, specialty_code, name')
+    .eq('project_id', projectId)
+
+  const folderByCode: Record<string, string> = {}  // specialty_code → folder id
+  for (const f of (existingFolders ?? [])) {
+    if (f.specialty_code) folderByCode[f.specialty_code] = f.id
+  }
+
+  // 3. Determine which specialty codes need folders
+  const neededCodes = new Set<string>()
+  const codeToName: Record<string, string> = {}
+
+  for (const doc of docs) {
+    // Supabase returns joined table as array; take first element
+    const spRaw = doc.specialty
+    const sp = Array.isArray(spRaw) ? (spRaw[0] as { name: string; code: string } | undefined) : (spRaw as unknown as { name: string; code: string } | null)
+    const code = sp?.code ?? null
+    if (!code) continue
+    neededCodes.add(code)
+    if (!codeToName[code]) {
+      codeToName[code] = sp?.name || SPECIALTY_NAME_MAP[code] || code
+    }
+  }
+
+  // 4. Create missing folders
+  let created = 0
+  for (const code of neededCodes) {
+    if (folderByCode[code]) continue  // already exists
+    const name = codeToName[code]
+    const { data: newFolder, error } = await admin
+      .from('document_folders')
+      .insert({ project_id: projectId, specialty_code: code, name, created_by: user.id })
+      .select('id')
+      .single()
+    if (!error && newFolder) {
+      folderByCode[code] = newFolder.id
+      created++
+    }
+  }
+
+  // 5. Move docs without folder_id to their specialty folder
+  let moved = 0
+  for (const doc of docs) {
+    if (doc.folder_id !== null) continue  // already in a folder
+    const spRaw2 = doc.specialty
+    const sp = Array.isArray(spRaw2) ? (spRaw2[0] as { name: string; code: string } | undefined) : (spRaw2 as unknown as { name: string; code: string } | null)
+    const code = sp?.code ?? null
+    if (!code) continue  // no specialty — leave unassigned
+    const targetFolderId = folderByCode[code]
+    if (!targetFolderId) continue
+    const { error } = await admin
+      .from('documents')
+      .update({ folder_id: targetFolderId })
+      .eq('id', doc.id)
+    if (!error) moved++
+  }
+
+  if (created > 0 || moved > 0) {
+    revalidatePath('/documents')
+  }
+
+  return { created, moved }
 }
 
 // ── Project Briefs ────────────────────────────────────────────────────────────
