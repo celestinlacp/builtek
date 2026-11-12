@@ -896,6 +896,7 @@ export async function ensureSpecialtyFolders(
     .eq('is_current', true)
     .neq('doc_status', 'deleted')
 
+  console.log('[ensureSpecialtyFolders] docs found:', docs?.length ?? 0, 'projectId:', projectId)
   if (!docs?.length) return { created: 0, moved: 0 }
 
   // Helper: obtener código de especialidad del doc
@@ -972,6 +973,7 @@ export async function ensureSpecialtyFolders(
     if (!error) moved++
   }
 
+  console.log('[ensureSpecialtyFolders] created:', created, 'moved:', moved)
   if (created > 0 || moved > 0) {
     revalidatePath('/documents')
   }
