@@ -237,7 +237,6 @@ export async function saveDocument(data: {
     project_id:       data.project_id,
     workspace_id:     data.workspace_id,
     specialty_id:     data.specialty_id,
-    specialty_code:   data.specialty_code || null,
     name:             data.display_name || builtekId || data.file_name,
     file_name:        data.file_name,
     display_name:     data.display_name || builtekId || null,
@@ -887,10 +886,10 @@ export async function ensureSpecialtyFolders(
     .single()
   if (!membership) throw new Error('Acceso denegado')
 
-  // 1. Load project docs — specialty_code text + specialty join + doc_key como fallbacks
+  // 1. Load project docs — specialty join (FK) + doc_key como fallbacks
   const { data: docs } = await admin
     .from('documents')
-    .select('id, folder_id, specialty_code, doc_key, specialty:specialties(code, name)')
+    .select('id, folder_id, doc_key, specialty:specialties(code, name)')
     .eq('project_id', projectId)
     .eq('workspace_id', workspaceId)
     .eq('is_current', true)
@@ -904,13 +903,10 @@ export async function ensureSpecialtyFolders(
   type RawDoc = {
     id: string
     folder_id: string | null
-    specialty_code: string | null
     doc_key: string | null
     specialty: { code: string; name: string }[] | null
   }
   function getCode(doc: RawDoc): string | null {
-    const explicit = (doc.specialty_code ?? '').trim()
-    if (explicit) return explicit
     const joinCode = Array.isArray(doc.specialty) ? doc.specialty[0]?.code : (doc.specialty as any)?.code
     if (joinCode) return joinCode
     return specCodeFromDocKey(doc.doc_key)
