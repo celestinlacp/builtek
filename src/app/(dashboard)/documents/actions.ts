@@ -778,9 +778,9 @@ export async function replaceDocument(data: {
   return { success: true }
 }
 
-// ── Specialty name fallback map ───────────────────────────────────────────────
+// ── Specialty name fallback map — interno, no exportar desde 'use server' ─────
 
-export const SPECIALTY_NAME_MAP: Record<string, string> = {
+const SPECIALTY_NAME_MAP: Record<string, string> = {
   AARQ: 'Arquitectura',
   EEST: 'Estructuras',
   ESTR: 'Estructuras',
