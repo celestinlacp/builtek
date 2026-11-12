@@ -2940,6 +2940,7 @@ function ProjectDetailView({
                     onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
                     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
                     onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
+                    onRename={() => { setEditingFolderId(folder.id); setEditingFolderName(folder.name) }}
                   />
                 )
               })}
@@ -3503,6 +3504,41 @@ function ProjectDetailView({
                 className="px-4 py-2 text-sm font-semibold bg-[#1A2744] text-white rounded-lg hover:bg-[#243660] disabled:opacity-50 transition-colors flex items-center gap-2">
                 {savingMoveFolder && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Mover carpeta
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Renombrar carpeta (grid view) ─────────────────────── */}
+      {editingFolderId && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setEditingFolderId(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4" onClick={e => e.stopPropagation()}>
+            <div className="px-6 pt-5 pb-4 border-b border-slate-100">
+              <h3 className="font-bold text-[#1A2744]">Renombrar carpeta</h3>
+            </div>
+            <div className="px-6 py-4">
+              <input
+                autoFocus
+                value={editingFolderName}
+                onChange={e => setEditingFolderName(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && editingFolderName.trim()) handleRenameFolder(editingFolderId, editingFolderName.trim())
+                  if (e.key === 'Escape') setEditingFolderId(null)
+                }}
+                className="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40"
+              />
+            </div>
+            <div className="flex justify-end gap-2 px-6 pb-5">
+              <button onClick={() => setEditingFolderId(null)}
+                className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+                Cancelar
+              </button>
+              <button
+                onClick={() => editingFolderName.trim() && handleRenameFolder(editingFolderId, editingFolderName.trim())}
+                disabled={!editingFolderName.trim()}
+                className="px-4 py-2 text-sm font-semibold bg-[#1A2744] text-white rounded-lg hover:bg-[#243660] disabled:opacity-50 transition-colors">
+                Guardar
               </button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Folder, Eye } from 'lucide-react'
+import { Folder, Eye, Pencil } from 'lucide-react'
 import { FileTypeIcon } from '@/components/ui/FileTypeIcon'
 import PdfThumbnail from './PdfThumbnail'
 
@@ -178,6 +178,7 @@ type GridFolderCardProps = {
   onDragOver: (e: React.DragEvent) => void
   onDragLeave: (e: React.DragEvent) => void
   onDrop: (e: React.DragEvent) => void
+  onRename: () => void
 }
 
 export function GridFolderCard({
@@ -187,26 +188,35 @@ export function GridFolderCard({
   onDragOver,
   onDragLeave,
   onDrop,
+  onRename,
 }: GridFolderCardProps) {
   return (
     <div
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      onClick={onClick}
-      className={`flex flex-col rounded-xl border transition-all cursor-pointer
+      className={`relative flex flex-col rounded-xl border transition-all cursor-pointer group
         ${isDragTarget
           ? 'border-[#00C2FF] bg-[#00C2FF]/10 ring-2 ring-[#00C2FF]/30'
           : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
         }`}
     >
+      {/* Botón renombrar — aparece al hover */}
+      <button
+        onClick={e => { e.stopPropagation(); onRename() }}
+        className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 hover:bg-white rounded-md p-1"
+        title="Renombrar carpeta"
+      >
+        <Pencil className="w-3 h-3 text-slate-500" />
+      </button>
+
       {/* Área de ícono */}
-      <div className="h-[120px] flex items-center justify-center bg-slate-50 rounded-t-xl">
+      <div className="h-[120px] flex items-center justify-center bg-slate-50 rounded-t-xl" onClick={onClick}>
         <Folder className="w-12 h-12 text-[#00C2FF]" />
       </div>
 
       {/* Footer */}
-      <div className="px-2 py-2">
+      <div className="px-2 py-2" onClick={onClick}>
         <p
           className="text-[11px] font-semibold text-[#1A2744] leading-snug line-clamp-2"
           title={folder.name}
