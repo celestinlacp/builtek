@@ -826,7 +826,7 @@ function specCodeFromDocKey(docKey: string | null): string | null {
 
 export async function createDocumentFolder(data: {
   project_id:     string
-  specialty_code: string
+  specialty_code: string | null
   name:           string
 }) {
   const supabase = await createClient()

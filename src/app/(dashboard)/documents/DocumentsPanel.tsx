@@ -2108,10 +2108,10 @@ function ProjectDetailView({
 
   // ── Handler modal global de nueva carpeta ───────────────────────────────────
   async function handleCreateFolderModal() {
-    if (!folderModalName.trim() || !folderModalSpec) return
+    if (!folderModalName.trim()) return
     setSavingFolderModal(true)
     try {
-      const folder = await createDocumentFolder({ project_id: project.id, specialty_code: folderModalSpec, name: folderModalName.trim() })
+      const folder = await createDocumentFolder({ project_id: project.id, specialty_code: folderModalSpec.trim() || null, name: folderModalName.trim() })
       setFolders(prev => [...prev, folder])
       setShowFolderModal(false)
       setFolderModalName('')
@@ -3525,21 +3525,19 @@ function ProjectDetailView({
                   className="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40"
                 />
               </div>
-              {usedSpecialties.length > 0 && (
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 mb-1 block">Disciplina</label>
-                  <select
-                    value={folderModalSpec}
-                    onChange={e => setFolderModalSpec(e.target.value)}
-                    className="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40"
-                  >
-                    <option value="">Sin disciplina</option>
-                    {usedSpecialties.map(s => (
-                      <option key={s.code} value={s.code}>[{s.code}] {s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div>
+                <label className="text-xs font-semibold text-slate-500 mb-1 block">
+                  Código de disciplina <span className="font-normal text-slate-400">(opcional — ej: AARQ, EEST, HIDR)</span>
+                </label>
+                <input
+                  value={folderModalSpec}
+                  onChange={e => setFolderModalSpec(e.target.value.toUpperCase())}
+                  onKeyDown={e => { if (e.key === 'Enter') handleCreateFolderModal() }}
+                  placeholder="Ej: AARQ"
+                  maxLength={8}
+                  className="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40 font-mono uppercase"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2 px-6 pb-5">
               <button onClick={() => setShowFolderModal(false)}
