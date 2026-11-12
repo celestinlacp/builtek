@@ -2088,6 +2088,11 @@ function ProjectDetailView({
     setGridDrillFolder(null)
   }, [project.id])
 
+  // ── Sync folders with server after router.refresh() ──────────────────────
+  useEffect(() => {
+    setFolders(docFolders)
+  }, [docFolders])
+
   // ── Auto-create specialty folders on project load ────────────────────────────
   const lastAutoCreatedProject = useRef<string>('')
   useEffect(() => {
