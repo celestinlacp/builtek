@@ -32,6 +32,20 @@ function formatSize(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+const MONTH_ABBR_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+/** Formats an ISO date string to short Spanish format: "14 Oct. '26" */
+export function formatVersionDate(dateStr: string): string {
+  // Parse as local date to avoid UTC offset shifting the day
+  const parts = dateStr.substring(0, 10).split('-')
+  if (parts.length !== 3) return ''
+  const [year, month, day] = parts.map(Number)
+  if (!year || !month || !day) return ''
+  const monthAbbr = MONTH_ABBR_ES[month - 1] ?? ''
+  const yearShort = String(year).slice(-2)
+  return `${day} ${monthAbbr}. '${yearShort}`
+}
+
 // ── GridDocCard ──────────────────────────────────────────────────────────────
 
 type GridDocCardProps = {
@@ -42,6 +56,7 @@ type GridDocCardProps = {
   draggable: boolean
   onDragStart: () => void
   onDragEnd: () => void
+  versionDate?: string | null
 }
 
 export function GridDocCard({
@@ -52,6 +67,7 @@ export function GridDocCard({
   draggable,
   onDragStart,
   onDragEnd,
+  versionDate,
 }: GridDocCardProps) {
   const label        = doc.display_name || doc.name
   const isPdf        = doc.file_type === 'pdf' && !!doc.storage_key
@@ -121,6 +137,9 @@ export function GridDocCard({
             <span className="text-[9px] text-slate-400">{formatSize(doc.file_size)}</span>
           )}
         </div>
+        {versionDate && (
+          <p className="text-[9px] text-slate-400 mt-0.5">{formatVersionDate(versionDate)}</p>
+        )}
       </div>
     </div>
   )
