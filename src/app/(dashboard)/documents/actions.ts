@@ -810,9 +810,6 @@ const SPECIALTY_NAME_MAP: Record<string, string> = {
   AMB:  'Ambiental',
   SEG:  'Seguridad',
   CIV:  'Civil',
-  PLT:  'Planta',
-  PLA:  'Planos',
-  DET:  'Detalles',
 }
 
 /** Extrae el código de especialidad del doc_key (segmento índice 3: TMQ-0001-PLA-AARQ-...) */
