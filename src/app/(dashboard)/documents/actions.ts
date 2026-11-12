@@ -862,14 +862,15 @@ export async function ensureSpecialtyFolders(
     .single()
   if (!membership) throw new Error('Acceso denegado')
 
-  // 1. Load project docs with specialty join (only root project, only current)
+  // 1. Load project docs using specialty_code text field (not FK join — specialty_id is null on most docs)
   const { data: docs } = await admin
     .from('documents')
-    .select('id, folder_id, specialty_id, specialty:specialties(name, code)')
+    .select('id, folder_id, specialty_code')
     .eq('project_id', projectId)
     .eq('workspace_id', workspaceId)
     .eq('is_current', true)
     .neq('doc_status', 'deleted')
+    .not('specialty_code', 'is', null)
 
   if (!docs?.length) return { created: 0, moved: 0 }
 
@@ -886,25 +887,18 @@ export async function ensureSpecialtyFolders(
 
   // 3. Determine which specialty codes need folders
   const neededCodes = new Set<string>()
-  const codeToName: Record<string, string> = {}
 
   for (const doc of docs) {
-    // Supabase returns joined table as array; take first element
-    const spRaw = doc.specialty
-    const sp = Array.isArray(spRaw) ? (spRaw[0] as { name: string; code: string } | undefined) : (spRaw as unknown as { name: string; code: string } | null)
-    const code = sp?.code ?? null
+    const code = (doc as unknown as { specialty_code: string | null }).specialty_code
     if (!code) continue
     neededCodes.add(code)
-    if (!codeToName[code]) {
-      codeToName[code] = sp?.name || SPECIALTY_NAME_MAP[code] || code
-    }
   }
 
   // 4. Create missing folders
   let created = 0
   for (const code of neededCodes) {
     if (folderByCode[code]) continue  // already exists
-    const name = codeToName[code]
+    const name = SPECIALTY_NAME_MAP[code] || code
     const { data: newFolder, error } = await admin
       .from('document_folders')
       .insert({ project_id: projectId, specialty_code: code, name, created_by: user.id })
@@ -920,9 +914,7 @@ export async function ensureSpecialtyFolders(
   let moved = 0
   for (const doc of docs) {
     if (doc.folder_id !== null) continue  // already in a folder
-    const spRaw2 = doc.specialty
-    const sp = Array.isArray(spRaw2) ? (spRaw2[0] as { name: string; code: string } | undefined) : (spRaw2 as unknown as { name: string; code: string } | null)
-    const code = sp?.code ?? null
+    const code = (doc as unknown as { specialty_code: string | null }).specialty_code
     if (!code) continue  // no specialty — leave unassigned
     const targetFolderId = folderByCode[code]
     if (!targetFolderId) continue
