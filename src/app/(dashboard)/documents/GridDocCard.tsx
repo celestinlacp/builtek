@@ -46,6 +46,25 @@ export function formatVersionDate(dateStr: string): string {
   return `${day} ${monthAbbr}. '${yearShort}`
 }
 
+// ── DwgIcon — ícono estilo AutoCAD para archivos DWG/DXF ─────────────────────
+
+function DwgIcon({ size = 56 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DWG">
+      <rect width="56" height="56" rx="10" fill="#EFF6FF" />
+      <text
+        x="28" y="40"
+        textAnchor="middle"
+        fontFamily="system-ui, -apple-system, sans-serif"
+        fontWeight="900"
+        fontSize="34"
+        fill="#1565C0"
+        letterSpacing="-1"
+      >A</text>
+    </svg>
+  )
+}
+
 // ── GridDocCard ──────────────────────────────────────────────────────────────
 
 type GridDocCardProps = {
@@ -71,6 +90,7 @@ export function GridDocCard({
 }: GridDocCardProps) {
   const label        = doc.display_name || doc.name
   const isPdf        = doc.file_type === 'pdf' && !!doc.storage_key
+  const isDwg        = doc.file_type === 'dwg' || doc.file_type === 'dxf'
   const fileTypeStr  = doc.file_type ?? 'other'
 
   return (
@@ -102,6 +122,8 @@ export function GridDocCard({
       >
         {isPdf ? (
           <PdfThumbnail docId={doc.id} />
+        ) : isDwg ? (
+          <DwgIcon size={56} />
         ) : (
           <FileTypeIcon fileType={fileTypeStr} size={56} />
         )}

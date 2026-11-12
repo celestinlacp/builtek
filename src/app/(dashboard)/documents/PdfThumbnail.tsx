@@ -34,6 +34,17 @@ export default function PdfThumbnail({ docId }: Props) {
   }, [docId])
 
   async function renderThumbnail() {
+    // Revisar cache en localStorage antes de ir a la red
+    const cacheKey = `pt-${docId}`
+    try {
+      const cached = localStorage.getItem(cacheKey)
+      if (cached) {
+        setDataUrl(cached)
+        setStatus('done')
+        return
+      }
+    } catch { /* localStorage no disponible */ }
+
     setStatus('loading')
     try {
       // Obtener URL presignada
@@ -65,8 +76,12 @@ export default function PdfThumbnail({ docId }: Props) {
 
       await page.render({ canvasContext: ctx, viewport: scaled, canvas }).promise
 
-      setDataUrl(canvas.toDataURL('image/jpeg', 0.85))
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+      setDataUrl(dataUrl)
       setStatus('done')
+
+      // Guardar en cache para carga instantánea en próximas visitas
+      try { localStorage.setItem(cacheKey, dataUrl) } catch { /* cuota llena */ }
     } catch {
       setStatus('error')
     }
