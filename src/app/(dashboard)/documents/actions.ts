@@ -888,13 +888,28 @@ export async function ensureSpecialtyFolders(
   if (!membership) throw new Error('Acceso denegado')
 
   // 1. Load project docs — specialty_code text + specialty join (FK) + doc_key como fallbacks
-  const { data: docs } = await admin
-    .from('documents')
-    .select('id, folder_id, specialty_code, doc_key, specialty:specialties(code, name)')
-    .eq('project_id', projectId)
-    .eq('workspace_id', workspaceId)
-    .eq('is_current', true)
-    .neq('doc_status', 'deleted')
+  const [{ data: docs }, { data: nomenclatures }] = await Promise.all([
+    admin
+      .from('documents')
+      .select('id, folder_id, specialty_code, doc_key, specialty:specialties(code, name)')
+      .eq('project_id', projectId)
+      .eq('workspace_id', workspaceId)
+      .eq('is_current', true)
+      .neq('doc_status', 'deleted'),
+    // Catálogo de especialidades del workspace (fuente de verdad)
+    admin
+      .from('mic_nomenclatures')
+      .select('code, name')
+      .eq('workspace_id', workspaceId)
+      .eq('segment', 'ESPECIALIDAD')
+      .eq('is_active', true),
+  ])
+
+  // Build name map from workspace catalog, fallback to hardcoded map
+  const nameMap: Record<string, string> = { ...SPECIALTY_NAME_MAP }
+  for (const n of (nomenclatures ?? [])) {
+    if (n.code && n.name) nameMap[n.code] = n.name
+  }
 
   console.log('[ensureSpecialtyFolders] docs found:', docs?.length ?? 0, 'projectId:', projectId)
   if (!docs?.length) return { created: 0, moved: 0 }
@@ -918,7 +933,7 @@ export async function ensureSpecialtyFolders(
   function getFolderName(doc: RawDoc, code: string): string {
     const joinName = Array.isArray(doc.specialty) ? doc.specialty[0]?.name : (doc.specialty as any)?.name
     if (joinName) return joinName
-    return SPECIALTY_NAME_MAP[code] || code
+    return nameMap[code] || code
   }
 
   // 2. Load existing folders for this project
