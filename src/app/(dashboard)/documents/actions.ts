@@ -781,6 +781,7 @@ export async function replaceDocument(data: {
 // ── Specialty name fallback map — interno, no exportar desde 'use server' ─────
 
 const SPECIALTY_NAME_MAP: Record<string, string> = {
+  // Códigos largos (4 letras)
   AARQ: 'Arquitectura',
   EEST: 'Estructuras',
   ESTR: 'Estructuras',
@@ -795,6 +796,29 @@ const SPECIALTY_NAME_MAP: Record<string, string> = {
   AMBI: 'Ambiental',
   SEGU: 'Seguridad',
   CIVI: 'Civil',
+  // Códigos cortos (3 letras) — presentes en doc_key
+  ARQ:  'Arquitectura',
+  EST:  'Estructuras',
+  HID:  'Hidráulica',
+  INS:  'Instalaciones',
+  ELE:  'Eléctrico',
+  MEC:  'Mecánico',
+  VIA:  'Vialidades',
+  TOP:  'Topografía',
+  GEO:  'Geotecnia',
+  AMB:  'Ambiental',
+  SEG:  'Seguridad',
+  CIV:  'Civil',
+  PLT:  'Planta',
+  PLA:  'Planos',
+  DET:  'Detalles',
+}
+
+/** Extrae el código de especialidad del doc_key (segmento índice 3: TMQ-0001-PLA-AARQ-...) */
+function specCodeFromDocKey(docKey: string | null): string | null {
+  if (!docKey) return null
+  const parts = docKey.split('-')
+  return parts[3] ?? null
 }
 
 // ── Document Folders ──────────────────────────────────────────────────────────
@@ -862,17 +886,24 @@ export async function ensureSpecialtyFolders(
     .single()
   if (!membership) throw new Error('Acceso denegado')
 
-  // 1. Load project docs using specialty_code text field (not FK join — specialty_id is null on most docs)
+  // 1. Load project docs — specialty_code text + doc_key como fallback
   const { data: docs } = await admin
     .from('documents')
-    .select('id, folder_id, specialty_code')
+    .select('id, folder_id, specialty_code, doc_key')
     .eq('project_id', projectId)
     .eq('workspace_id', workspaceId)
     .eq('is_current', true)
     .neq('doc_status', 'deleted')
-    .not('specialty_code', 'is', null)
 
   if (!docs?.length) return { created: 0, moved: 0 }
+
+  // Helper: obtener código de especialidad del doc (specialty_code explícito o extraído del doc_key)
+  type RawDoc = { id: string; folder_id: string | null; specialty_code: string | null; doc_key: string | null }
+  function getCode(doc: RawDoc): string | null {
+    const explicit = (doc.specialty_code ?? '').trim()
+    if (explicit) return explicit
+    return specCodeFromDocKey(doc.doc_key)
+  }
 
   // 2. Load existing folders for this project
   const { data: existingFolders } = await admin
@@ -888,8 +919,8 @@ export async function ensureSpecialtyFolders(
   // 3. Determine which specialty codes need folders
   const neededCodes = new Set<string>()
 
-  for (const doc of docs) {
-    const code = (doc as unknown as { specialty_code: string | null }).specialty_code
+  for (const doc of (docs as RawDoc[])) {
+    const code = getCode(doc)
     if (!code) continue
     neededCodes.add(code)
   }
@@ -912,9 +943,9 @@ export async function ensureSpecialtyFolders(
 
   // 5. Move docs without folder_id to their specialty folder
   let moved = 0
-  for (const doc of docs) {
+  for (const doc of (docs as RawDoc[])) {
     if (doc.folder_id !== null) continue  // already in a folder
-    const code = (doc as unknown as { specialty_code: string | null }).specialty_code
+    const code = getCode(doc)
     if (!code) continue  // no specialty — leave unassigned
     const targetFolderId = folderByCode[code]
     if (!targetFolderId) continue
