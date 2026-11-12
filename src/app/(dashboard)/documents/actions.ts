@@ -943,8 +943,14 @@ export async function ensureSpecialtyFolders(
     .eq('project_id', projectId)
 
   const folderByCode: Record<string, string> = {}  // specialty_code → folder id
+  // Auto-fix folders whose name === specialty_code (created before catalog was connected)
   for (const f of (existingFolders ?? [])) {
-    if (f.specialty_code) folderByCode[f.specialty_code] = f.id
+    if (!f.specialty_code) continue
+    folderByCode[f.specialty_code] = f.id
+    const correctName = nameMap[f.specialty_code]
+    if (correctName && f.name === f.specialty_code) {
+      await admin.from('document_folders').update({ name: correctName }).eq('id', f.id)
+    }
   }
 
   // 3. Determine which specialty codes need folders (and best available name)
