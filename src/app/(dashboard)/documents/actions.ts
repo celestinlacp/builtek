@@ -888,7 +888,7 @@ export async function ensureSpecialtyFolders(
   const [{ data: docs }, { data: nomenclatures }] = await Promise.all([
     admin
       .from('documents')
-      .select('id, folder_id, specialty_code, doc_key, specialty:specialties(code, name)')
+      .select('id, folder_id, specialty_code, doc_key, doc_type, specialty:specialties(code, name)')
       .eq('project_id', projectId)
       .eq('workspace_id', workspaceId)
       .eq('is_current', true)
@@ -912,20 +912,30 @@ export async function ensureSpecialtyFolders(
   if (!docs?.length) return { created: 0, moved: 0 }
 
   // Helper: obtener código de especialidad del doc
-  // Prioridad: specialty_code text → specialty join (FK) → doc_key parts[3]
+  // Prioridad: specialty_code text → specialty join (FK) → doc_key con doc_type → doc_key parts[3]
   type RawDoc = {
     id: string
     folder_id: string | null
     specialty_code: string | null
     doc_key: string | null
+    doc_type: string | null
     specialty: { code: string; name: string }[] | null
+  }
+  function specCodeSmart(docKey: string | null, docType: string | null): string | null {
+    if (!docKey) return null
+    const parts = docKey.split('-')
+    if (docType) {
+      const idx = parts.lastIndexOf(docType)
+      if (idx >= 0 && idx + 1 < parts.length) return parts[idx + 1]
+    }
+    return parts[3] ?? null
   }
   function getCode(doc: RawDoc): string | null {
     const explicit = (doc.specialty_code ?? '').trim()
     if (explicit) return explicit
     const joinCode = Array.isArray(doc.specialty) ? doc.specialty[0]?.code : (doc.specialty as any)?.code
     if (joinCode) return joinCode
-    return specCodeFromDocKey(doc.doc_key)
+    return specCodeSmart(doc.doc_key, doc.doc_type)
   }
   function getFolderName(doc: RawDoc, code: string): string {
     const joinName = Array.isArray(doc.specialty) ? doc.specialty[0]?.name : (doc.specialty as any)?.name
