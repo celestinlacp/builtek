@@ -2267,6 +2267,7 @@ function ProjectDetailView({
     filterSpecialty === 'none' ? !getSpecCode(d) : getSpecCode(d) === filterSpecialty
   )
   if (filterDocType !== 'all')   filtered = filtered.filter(d => (d.doc_type || '') === filterDocType)
+  if (gridDrillFolder)           filtered = filtered.filter(d => d.folder_id === gridDrillFolder.id)
 
   // Agrupar por disciplina (solo versiones vigentes)
   const grouped: Record<string, Doc[]> = {}
@@ -2652,19 +2653,19 @@ function ProjectDetailView({
         <div className="flex items-center gap-2">
           {/* Toggle vista disciplina / carpetas / recientes */}
           <div className="flex items-center rounded-lg border border-slate-200 overflow-hidden">
-            <button onClick={() => { setGridDrillFolder(null); setSortMode('discipline') }} title="Agrupar por disciplina"
+            <button onClick={() => setSortMode('discipline')} title="Agrupar por disciplina"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'discipline' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <AlignJustify className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => { setGridDrillFolder(null); setSortMode('folder') }} title="Vista por carpetas"
+            <button onClick={() => setSortMode('folder')} title="Vista por carpetas"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'folder' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <FolderOpen className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => { setGridDrillFolder(null); setSortMode('recent') }} title="Recientes primero"
+            <button onClick={() => setSortMode('recent')} title="Recientes primero"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'recent' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <LayoutList className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => { setGridDrillFolder(null); setSortMode('grid') }} title="Vista grid"
+            <button onClick={() => setSortMode('grid')} title="Vista grid"
               className={`px-2.5 py-1.5 transition-colors ${sortMode === 'grid' ? 'bg-[#1A2744] text-white' : 'bg-white text-slate-400 hover:bg-slate-50'}`}>
               <LayoutGrid className="w-3.5 h-3.5" />
             </button>
@@ -2750,6 +2751,22 @@ function ProjectDetailView({
           </button>
         </div>
       </div>
+
+      {/* Contexto de carpeta activa — visible en modos no-grid */}
+      {gridDrillFolder && sortMode !== 'grid' && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-[#00C2FF]/8 border border-[#00C2FF]/30 rounded-lg text-xs text-[#1A2744]">
+          <FolderOpen className="w-3.5 h-3.5 text-[#00C2FF] shrink-0" />
+          <span className="font-medium">Carpeta:</span>
+          <span className="text-slate-600">{gridDrillFolder.name}</span>
+          <button
+            onClick={() => setGridDrillFolder(null)}
+            className="ml-auto text-slate-400 hover:text-slate-600 transition-colors"
+            title="Ver todos los documentos"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Contenido */}
       {filtered.length === 0 ? (
