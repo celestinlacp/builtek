@@ -1,7 +1,13 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
+
+const PlanAnnotationCanvas = dynamic(
+  () => import('@/components/documents/PlanAnnotationCanvas'),
+  { ssr: false }
+)
 import {
   X, Send, Trash2, Download, GitBranch, User,
   Calendar, Weight, Tag, FileText, MessageSquare, Loader2, History, CheckCircle2, XCircle, Clock, Eye,
@@ -182,6 +188,8 @@ export default function DocumentSlideOver({
   const [kotaShowOriginal,      setKotaShowOriginal]      = useState(false)
   // PDF preview
   const [pdfZoom,       setPdfZoom]       = useState(1)
+  // Annotation mode
+  const [annotationActive, setAnnotationActive] = useState(false)
   const [metaError,     setMetaError]     = useState<string | null>(null)
   const [metaDocType,   setMetaDocType]   = useState(doc.doc_type    ?? '')
   const [metaDocView,   setMetaDocView]   = useState(doc.doc_view    ?? '')
@@ -556,19 +564,47 @@ export default function DocumentSlideOver({
               <Eye className="w-3.5 h-3.5" />
               Abrir en pestaña
             </a>
+            {hasPdf && (userRole === 'owner' || userRole === 'admin') && (
+              <button
+                type="button"
+                onClick={() => setAnnotationActive(v => !v)}
+                className={`flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-lg transition-colors ${
+                  annotationActive
+                    ? 'bg-[#00C2FF]/20 text-[#00C2FF]'
+                    : 'text-white/50 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Anotar
+              </button>
+            )}
             <button onClick={onClose}
               className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white ml-1">
               <X className="w-4 h-4" />
             </button>
           </div>
           {/* Iframe */}
-          <div className="flex-1 overflow-auto">
+          <div className="flex-1 overflow-auto relative">
             <iframe
               key={`${doc.id}-${pdfZoom}`}
               src={`${docViewUrl}#zoom=${Math.round(pdfZoom * 100)}`}
               className="block w-full border-0"
               style={{ minHeight: 'calc(100vh - 44px)' }}
             />
+            {hasPdf && (
+              <div
+                className="absolute inset-0"
+                style={{ pointerEvents: annotationActive ? 'auto' : 'none' }}
+              >
+                <PlanAnnotationCanvas
+                  documentId={doc.id}
+                  workspaceId={workspaceId}
+                  canEdit={userRole === 'owner' || userRole === 'admin'}
+                  isActive={annotationActive}
+                  onDeactivate={() => setAnnotationActive(false)}
+                />
+              </div>
+            )}
           </div>
         </div>
       ) : (
