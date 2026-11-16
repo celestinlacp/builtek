@@ -39,10 +39,12 @@ export default function PlanAnnotationCanvas({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [initialized, setInitialized] = useState(false)
 
-  // Keep refs in sync with state for use inside Fabric event handlers (avoid stale closures)
+  // Keep refs in sync with props/state for use inside Fabric event handlers (avoid stale closures)
   useEffect(() => { activeToolRef.current = tool }, [tool])
   const colorRef = useRef(color)
   useEffect(() => { colorRef.current = color }, [color])
+  const isActiveRef = useRef(isActive)
+  useEffect(() => { isActiveRef.current = isActive }, [isActive])
 
   // ── Initialize Fabric canvas ──────────────────────────────────────────────
   useEffect(() => {
@@ -106,7 +108,7 @@ export default function PlanAnnotationCanvas({
 
       // Drawing events
       canvas.on('mouse:down', (opt: { e: MouseEvent }) => {
-        if (!isActive || !canEdit) return
+        if (!isActiveRef.current || !canEdit) return
         const currentTool = activeToolRef.current
         if (currentTool === 'select') return
 
