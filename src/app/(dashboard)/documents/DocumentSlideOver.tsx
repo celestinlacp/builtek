@@ -564,7 +564,7 @@ export default function DocumentSlideOver({
               <Eye className="w-3.5 h-3.5" />
               Abrir en pestaña
             </a>
-            {hasPdf && (userRole === 'owner' || userRole === 'admin') && (
+            {hasPdf && userRole === 'owner' && (
               <button
                 type="button"
                 onClick={() => setAnnotationActive(v => !v)}
@@ -599,7 +599,7 @@ export default function DocumentSlideOver({
                 <PlanAnnotationCanvas
                   documentId={doc.id}
                   workspaceId={workspaceId}
-                  canEdit={userRole === 'owner' || userRole === 'admin'}
+                  canEdit={userRole === 'owner'}
                   isActive={annotationActive}
                   onDeactivate={() => setAnnotationActive(false)}
                 />
