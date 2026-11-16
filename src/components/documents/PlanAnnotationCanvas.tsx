@@ -54,8 +54,10 @@ export default function PlanAnnotationCanvas({
     let canvas: FabricCanvas
 
     async function init() {
-      const fabricModule = await import('fabric')
-      const { Canvas } = fabricModule
+      // fabric v5 exports everything under a 'fabric' namespace, not as direct named exports
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const fabricLib = ((await import('fabric')) as any).fabric
+      const { Canvas } = fabricLib
 
       canvas = new Canvas(canvasElRef.current!, {
         selection: true,
@@ -120,7 +122,7 @@ export default function PlanAnnotationCanvas({
         if (currentTool === 'text') {
           // IText placed on click — no drag needed
           isDrawingRef.current = false
-          const itext = new fabricModule.IText('Texto', {
+          const itext = new fabricLib.IText('Texto', {
             left: pointer.x,
             top: pointer.y,
             fill: colorRef.current,
@@ -135,7 +137,7 @@ export default function PlanAnnotationCanvas({
         }
 
         if (currentTool === 'rect') {
-          const rect = new fabricModule.Rect({
+          const rect = new fabricLib.Rect({
             left: pointer.x,
             top: pointer.y,
             width: 1,
@@ -148,7 +150,7 @@ export default function PlanAnnotationCanvas({
           canvas.add(rect)
           activeShapeRef.current = rect
         } else if (currentTool === 'circle') {
-          const circle = new fabricModule.Circle({
+          const circle = new fabricLib.Circle({
             left: pointer.x,
             top: pointer.y,
             radius: 1,
@@ -160,7 +162,7 @@ export default function PlanAnnotationCanvas({
           canvas.add(circle)
           activeShapeRef.current = circle
         } else if (currentTool === 'line') {
-          const line = new fabricModule.Line(
+          const line = new fabricLib.Line(
             [pointer.x, pointer.y, pointer.x, pointer.y],
             { stroke: colorRef.current, strokeWidth: 2, selectable: false }
           )
@@ -168,7 +170,7 @@ export default function PlanAnnotationCanvas({
           activeShapeRef.current = line
         } else if (currentTool === 'arrow') {
           // Arrow: draw a Line, finalize on mouse:up
-          const line = new fabricModule.Line(
+          const line = new fabricLib.Line(
             [pointer.x, pointer.y, pointer.x, pointer.y],
             { stroke: colorRef.current, strokeWidth: 2, selectable: false }
           )
@@ -226,13 +228,13 @@ export default function PlanAnnotationCanvas({
           const dy = y2 - y1
           const angle = (Math.atan2(dy, dx) * 180) / Math.PI
 
-          const line = new fabricModule.Line([x1, y1, x2, y2], {
+          const line = new fabricLib.Line([x1, y1, x2, y2], {
             stroke: colorRef.current,
             strokeWidth: 2,
           })
 
           const arrowSize = 12
-          const arrowHead = new fabricModule.Triangle({
+          const arrowHead = new fabricLib.Triangle({
             width: arrowSize,
             height: arrowSize,
             fill: colorRef.current,
@@ -243,7 +245,7 @@ export default function PlanAnnotationCanvas({
             originY: 'center',
           })
 
-          const group = new fabricModule.Group([line, arrowHead], {
+          const group = new fabricLib.Group([line, arrowHead], {
             selectable: true,
           })
           canvas.add(group)
