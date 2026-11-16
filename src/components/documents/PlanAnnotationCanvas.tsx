@@ -39,8 +39,10 @@ export default function PlanAnnotationCanvas({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [initialized, setInitialized] = useState(false)
 
-  // Keep ref in sync with state for event handlers
+  // Keep refs in sync with state for use inside Fabric event handlers (avoid stale closures)
   useEffect(() => { activeToolRef.current = tool }, [tool])
+  const colorRef = useRef(color)
+  useEffect(() => { colorRef.current = color }, [color])
 
   // ── Initialize Fabric canvas ──────────────────────────────────────────────
   useEffect(() => {
@@ -118,7 +120,7 @@ export default function PlanAnnotationCanvas({
           const itext = new fabricModule.IText('Texto', {
             left: pointer.x,
             top: pointer.y,
-            fill: color,
+            fill: colorRef.current,
             fontSize: 18,
             fontFamily: 'sans-serif',
           })
@@ -136,7 +138,7 @@ export default function PlanAnnotationCanvas({
             width: 1,
             height: 1,
             fill: 'transparent',
-            stroke: color,
+            stroke: colorRef.current,
             strokeWidth: 2,
             selectable: false,
           })
@@ -148,7 +150,7 @@ export default function PlanAnnotationCanvas({
             top: pointer.y,
             radius: 1,
             fill: 'transparent',
-            stroke: color,
+            stroke: colorRef.current,
             strokeWidth: 2,
             selectable: false,
           })
@@ -157,7 +159,7 @@ export default function PlanAnnotationCanvas({
         } else if (currentTool === 'line') {
           const line = new fabricModule.Line(
             [pointer.x, pointer.y, pointer.x, pointer.y],
-            { stroke: color, strokeWidth: 2, selectable: false }
+            { stroke: colorRef.current, strokeWidth: 2, selectable: false }
           )
           canvas.add(line)
           activeShapeRef.current = line
@@ -165,7 +167,7 @@ export default function PlanAnnotationCanvas({
           // Arrow: draw a Line, finalize on mouse:up
           const line = new fabricModule.Line(
             [pointer.x, pointer.y, pointer.x, pointer.y],
-            { stroke: color, strokeWidth: 2, selectable: false }
+            { stroke: colorRef.current, strokeWidth: 2, selectable: false }
           )
           canvas.add(line)
           activeShapeRef.current = line
@@ -222,7 +224,7 @@ export default function PlanAnnotationCanvas({
           const angle = (Math.atan2(dy, dx) * 180) / Math.PI
 
           const line = new fabricModule.Line([x1, y1, x2, y2], {
-            stroke: color,
+            stroke: colorRef.current,
             strokeWidth: 2,
           })
 
@@ -230,7 +232,7 @@ export default function PlanAnnotationCanvas({
           const arrowHead = new fabricModule.Triangle({
             width: arrowSize,
             height: arrowSize,
-            fill: color,
+            fill: colorRef.current,
             left: x2,
             top: y2,
             angle: angle + 90,
@@ -329,11 +331,7 @@ export default function PlanAnnotationCanvas({
     }
   }, [documentId, workspaceId])
 
-  // ── Color sync to active drawing context ─────────────────────────────────
-  // color is captured via closure in mouse:down — React state re-registers via useEffect below
-  // We re-create drawing listeners when color changes by tracking it via ref
-  const colorRef = useRef(color)
-  useEffect(() => { colorRef.current = color }, [color])
+  // ── Color sync: colorRef declared above near other refs ──────────────────
 
   if (!initialized && !canEdit) return null
 
