@@ -26,6 +26,7 @@ export default function PlanAnnotationCanvas({
   isActive,
   onDeactivate,
 }: PlanAnnotationCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
   const canvasElRef = useRef<HTMLCanvasElement>(null)
   const fabricRef = useRef<FabricCanvas | null>(null)
   const historyRef = useRef<string[]>([])
@@ -61,12 +62,12 @@ export default function PlanAnnotationCanvas({
         isDrawingMode: false,
       })
 
-      // Size canvas to fill container
+      // Size canvas to fill container — use containerRef (not Fabric's .canvas-container which starts at 0px)
       function resize() {
-        const parent = canvasElRef.current?.parentElement
-        if (!parent || !canvas) return
-        canvas.setWidth(parent.clientWidth)
-        canvas.setHeight(parent.clientHeight)
+        const container = containerRef.current
+        if (!container || !canvas) return
+        canvas.setWidth(container.clientWidth)
+        canvas.setHeight(container.clientHeight)
         canvas.renderAll()
       }
       resize()
@@ -338,9 +339,9 @@ export default function PlanAnnotationCanvas({
   if (!initialized && !canEdit) return null
 
   return (
-    <>
-      {/* Canvas fills the absolute wrapper provided by DocumentSlideOver */}
-      <canvas ref={canvasElRef} style={{ display: 'block', width: '100%', height: '100%' }} />
+    <div ref={containerRef} style={{ position: 'absolute', inset: 0 }}>
+      {/* Canvas fills the container — Fabric wraps this in .canvas-container so we size via containerRef */}
+      <canvas ref={canvasElRef} />
 
       {/* Toolbar — only shown when editing is active */}
       {isActive && canEdit && (
@@ -437,6 +438,6 @@ export default function PlanAnnotationCanvas({
           </button>
         </div>
       )}
-    </>
+    </div>
   )
 }
