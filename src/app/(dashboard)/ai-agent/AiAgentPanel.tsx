@@ -340,12 +340,16 @@ export default function AiAgentPanel({
 
   const approveExtraction = async (id: string) => {
     setSaving(true)
-    await fetch('/api/ai-agent', {
+    const res  = await fetch('/api/ai-agent', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status: 'approved' }),
     })
+    const data = await res.json()
     setSaving(false)
+    if (data.chunks_created > 0) {
+      alert(`Extracción aprobada e indexada en Kota. ${data.chunks_created} elementos vectorizados.`)
+    }
     refreshHistory()
   }
 
@@ -369,12 +373,16 @@ export default function AiAgentPanel({
 
   const saveCorrection = async (id: string, status: 'reviewed' | 'approved') => {
     setSaving(true)
-    await fetch('/api/ai-agent', {
+    const res  = await fetch('/api/ai-agent', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status, corrected_extraction: editData, correction_notes: corrNote || undefined }),
     })
+    const data = await res.json()
     setSaving(false)
+    if (status === 'approved' && data.chunks_created > 0) {
+      alert(`Extracción aprobada e indexada en Kota. ${data.chunks_created} elementos vectorizados.`)
+    }
     cancelEdit()
     refreshHistory()
   }

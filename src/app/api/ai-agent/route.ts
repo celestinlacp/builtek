@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdmin } from '@supabase/supabase-js'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { claude, CLAUDE_MODEL } from '@/lib/ai/claude'
+import { vectorizeExtraction } from '@/lib/ai/vectorize'
 import { getR2Client, R2_BUCKET, r2IsConfigured } from '@/lib/r2/client'
 import { jsonrepair } from 'jsonrepair'
 
@@ -540,5 +541,17 @@ export async function PATCH(req: NextRequest) {
     .select('id, document_id, doc_hints, raw_extraction, corrected_extraction, correction_notes, corrected_by, corrected_at, status, confidence, created_at')
     .single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ ok: true, extraction: updated })
+
+  let chunksCreated = 0
+  if (status === 'approved' && updated) {
+    try {
+      const result = await vectorizeExtraction(updated.id, membership.workspace_id)
+      chunksCreated = result.chunksCreated
+    } catch (err) {
+      console.error('[KOTA] vectorizeExtraction error:', err)
+      // No revertir — extracción ya quedó approved en BD
+    }
+  }
+
+  return NextResponse.json({ ok: true, extraction: updated, chunks_created: chunksCreated })
 }
