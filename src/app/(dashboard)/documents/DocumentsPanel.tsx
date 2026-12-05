@@ -2291,16 +2291,6 @@ function ProjectDetailView({
   )
   if (filterDocType !== 'all')   filtered = filtered.filter(d => (d.doc_type || '') === filterDocType)
   if (gridDrillFolder)           filtered = filtered.filter(d => d.folder_id === gridDrillFolder.id)
-  // Apply doctype folder filter
-  if (filterDocTypeFolder !== null) filtered = filtered.filter(d => d.doc_type === filterDocTypeFolder)
-  if (filterPlanoFormat !== null) {
-    filtered = filtered.filter(d => {
-      const ft = (d.file_type || '').toLowerCase()
-      if (filterPlanoFormat === 'dwg') return ft === 'dwg' || ft === 'dxf'
-      // 'pdf' — everything that is not dwg/dxf
-      return ft !== 'dwg' && ft !== 'dxf'
-    })
-  }
 
   // Agrupar por disciplina (solo versiones vigentes)
   const grouped: Record<string, Doc[]> = {}
@@ -2453,7 +2443,7 @@ function ProjectDetailView({
 
       {/* ── Sección de Subproyectos (solo si el proyecto es raíz y tiene/puede tener subproyectos) ── */}
       {!parentProject && (
-        <div className="mb-6">
+        <div className="mb-3">
           {/* Tabs scrollables de subproyectos (solo cuando hay subproyectos) */}
           {subprojects.length > 0 && (
             <div className="mb-3">
@@ -2993,13 +2983,32 @@ function ProjectDetailView({
 
           // Drill-down: show contents of selected folder
           if (gridDrillFolder) {
+            // Docs de esta carpeta de especialidad
             const drillDocs = gridDocs.filter(d => d.folder_id === gridDrillFolder.id)
+
+            // Aplicar filtro de tipo si está activo
+            const visibleDrillDocs = filterDocTypeFolder !== null
+              ? drillDocs.filter(d => {
+                  if (filterPlanoFormat === 'dwg') return d.doc_type === filterDocTypeFolder && (d.file_type === 'dwg' || d.file_type === 'dxf')
+                  if (filterPlanoFormat === 'pdf') return d.doc_type === filterDocTypeFolder && d.file_type !== 'dwg' && d.file_type !== 'dxf'
+                  return d.doc_type === filterDocTypeFolder
+                })
+              : drillDocs
+
+            // No mostrar grid de docs cuando se está en carpeta PLA sin formato seleccionado
+            const showDrillDocGrid = !(filterDocTypeFolder === 'PLA' && filterPlanoFormat === null)
+
+            // Lookup de nombre de tipo de doc
+            const tipoDocName = filterDocTypeFolder
+              ? (TIPO_DOC_DEFAULT.find(t => t.code === filterDocTypeFolder)?.name ?? filterDocTypeFolder)
+              : null
+
             return (
               <div>
-                {/* Breadcrumb + Atrás */}
+                {/* Breadcrumb */}
                 <div className="flex items-center gap-2 mb-3">
                   <button
-                    onClick={() => setGridDrillFolder(null)}
+                    onClick={() => { setGridDrillFolder(null); setFilterDocTypeFolder(null); setFilterPlanoFormat(null) }}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#1A2744] hover:bg-slate-100 transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -3007,83 +3016,88 @@ function ProjectDetailView({
                   </button>
                   <span className="text-xs text-slate-300">›</span>
                   <span className="text-xs font-semibold text-[#1A2744]">{gridDrillFolder.name}</span>
+                  {filterDocTypeFolder && (
+                    <>
+                      <span className="text-xs text-slate-300">›</span>
+                      <span className="text-xs font-semibold text-[#1A2744]">{tipoDocName}</span>
+                    </>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                  {drillDocs.map(doc => (
-                    <GridDocCard
-                      key={doc.id}
-                      doc={doc}
-                      isSelected={selected.has(doc.id)}
-                      onOpen={() => setSlideDoc(doc)}
-                      onSelect={() => toggleDoc(doc.id)}
-                      draggable
-                      onDragStart={() => setDraggingDocId(doc.id)}
-                      onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
-                      versionDate={doc.emission_date ?? doc.created_at}
-                      presignedUrl={pdfPresignedUrls[doc.id]}
-                      onReplace={canReplace ? () => setReplaceDoc(doc) : undefined}
-                    />
-                  ))}
-                </div>
+
+                {/* DocTypeFolders dentro de la carpeta de especialidad */}
+                <DocTypeFolders
+                  docs={drillDocs}
+                  activeDocType={filterDocTypeFolder}
+                  activePlanoFormat={filterPlanoFormat}
+                  onSelectType={(code) => { setFilterDocTypeFolder(code); setFilterPlanoFormat(null) }}
+                  onSelectPlanoFormat={(fmt) => setFilterPlanoFormat(fmt)}
+                  onBack={() => { setFilterDocTypeFolder(null); setFilterPlanoFormat(null) }}
+                />
+
+                {/* Grid de documentos (solo cuando no estamos en PLA sin formato) */}
+                {showDrillDocGrid && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                    {visibleDrillDocs.map(doc => (
+                      <GridDocCard
+                        key={doc.id}
+                        doc={doc}
+                        isSelected={selected.has(doc.id)}
+                        onOpen={() => setSlideDoc(doc)}
+                        onSelect={() => toggleDoc(doc.id)}
+                        draggable
+                        onDragStart={() => setDraggingDocId(doc.id)}
+                        onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
+                        versionDate={doc.emission_date ?? doc.created_at}
+                        presignedUrl={pdfPresignedUrls[doc.id]}
+                        onReplace={canReplace ? () => setReplaceDoc(doc) : undefined}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )
           }
 
-          // Normal grid: folders + docs without folder_id
+          // Normal grid: carpetas de especialidad + docs sin carpeta
           const rootGridDocs = gridDocs.filter(d => d.folder_id === null)
-          // Should we show the doc grid?
-          // Hide when PLA is selected but no format filter (show subcarpetas PDFs/DWGs instead)
-          const showDocGrid = !(filterDocTypeFolder === 'PLA' && filterPlanoFormat === null)
           return (
             <div>
-              {/* Carpetas virtuales por tipo de documento */}
-              <DocTypeFolders
-                docs={filtered}
-                activeDocType={filterDocTypeFolder}
-                activePlanoFormat={filterPlanoFormat}
-                onSelectType={(code) => { setFilterDocTypeFolder(code); setFilterPlanoFormat(null) }}
-                onSelectPlanoFormat={(fmt) => setFilterPlanoFormat(fmt)}
-                onBack={() => { setFilterDocTypeFolder(null); setFilterPlanoFormat(null) }}
-              />
-
-              {showDocGrid && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                  {/* Carpetas primero — solo las que tienen documentos (solo cuando no hay filtro de tipo activo) */}
-                  {filterDocTypeFolder === null && allFolders.filter(f => (docCountByFolder[f.id] ?? 0) > 0).map(folder => {
-                    const isDragTarget = dragOverTarget === folder.id
-                    return (
-                      <GridFolderCard
-                        key={folder.id}
-                        folder={folder}
-                        isDragTarget={isDragTarget}
-                        onClick={() => setGridDrillFolder(folder)}
-                        onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
-                        onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
-                        onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
-                        onRename={() => { setEditingFolderId(folder.id); setEditingFolderName(folder.name) }}
-                        latestDate={latestDateByFolder[folder.id]}
-                        docCount={docCountByFolder[folder.id] ?? 0}
-                      />
-                    )
-                  })}
-                  {/* Documentos sin carpeta (o todos cuando hay filtro de tipo) */}
-                  {(filterDocTypeFolder !== null ? gridDocs : rootGridDocs).map(doc => (
-                    <GridDocCard
-                      key={doc.id}
-                      doc={doc}
-                      isSelected={selected.has(doc.id)}
-                      onOpen={() => setSlideDoc(doc)}
-                      onSelect={() => toggleDoc(doc.id)}
-                      draggable
-                      onDragStart={() => setDraggingDocId(doc.id)}
-                      onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
-                      versionDate={doc.emission_date ?? doc.created_at}
-                      presignedUrl={pdfPresignedUrls[doc.id]}
-                      onReplace={canReplace ? () => setReplaceDoc(doc) : undefined}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                {/* Carpetas primero — solo las que tienen documentos */}
+                {allFolders.filter(f => (docCountByFolder[f.id] ?? 0) > 0).map(folder => {
+                  const isDragTarget = dragOverTarget === folder.id
+                  return (
+                    <GridFolderCard
+                      key={folder.id}
+                      folder={folder}
+                      isDragTarget={isDragTarget}
+                      onClick={() => setGridDrillFolder(folder)}
+                      onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
+                      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
+                      onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
+                      onRename={() => { setEditingFolderId(folder.id); setEditingFolderName(folder.name) }}
+                      latestDate={latestDateByFolder[folder.id]}
+                      docCount={docCountByFolder[folder.id] ?? 0}
                     />
-                  ))}
-                </div>
-              )}
+                  )
+                })}
+                {/* Documentos sin carpeta */}
+                {rootGridDocs.map(doc => (
+                  <GridDocCard
+                    key={doc.id}
+                    doc={doc}
+                    isSelected={selected.has(doc.id)}
+                    onOpen={() => setSlideDoc(doc)}
+                    onSelect={() => toggleDoc(doc.id)}
+                    draggable
+                    onDragStart={() => setDraggingDocId(doc.id)}
+                    onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
+                    versionDate={doc.emission_date ?? doc.created_at}
+                    presignedUrl={pdfPresignedUrls[doc.id]}
+                    onReplace={canReplace ? () => setReplaceDoc(doc) : undefined}
+                  />
+                ))}
+              </div>
             </div>
           )
         })()
