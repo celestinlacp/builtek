@@ -10,7 +10,7 @@ type Props = {
 
 export default function SubprojectTabs({ subprojects, activeSubId, onSelect, rootLabel }: Props) {
   return (
-    <div className="flex overflow-x-auto gap-2 pb-1 scrollbar-hide">
+    <div className="flex flex-wrap gap-2">
       {/* Chip "General" */}
       <button
         onClick={() => onSelect(null)}
