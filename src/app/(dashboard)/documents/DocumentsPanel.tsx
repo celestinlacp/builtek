@@ -8,7 +8,7 @@ import { createOficio } from '../oficios/actions'
 import {
   Upload, Download, Trash2, ChevronDown, ChevronRight, ArrowLeft, Package,
   FolderOpen, FolderPlus, Folder, CheckCircle2, Clock, XCircle, Eye, AlertTriangle, ShieldCheck, ShieldX, X, Loader2, History, GitBranch, SlidersHorizontal, Info, RefreshCw, Camera, Plus, Layers, Pencil, Milestone, LayoutList, AlignJustify, Share2, BookOpen, Sparkles,
-  MoreHorizontal, Archive, LayoutGrid,
+  MoreHorizontal, Archive, LayoutGrid, Globe,
 } from 'lucide-react'
 import ProjectBriefTab, { type BriefSection } from './ProjectBriefTab'
 import KotaDashboard from './KotaDashboard'
@@ -17,6 +17,10 @@ import { parseDocKey, TIPO_PLANO_DEFAULT, TIPO_DOC_DEFAULT, detectFileFormat } f
 import DocumentSlideOver from './DocumentSlideOver'
 import { GridDocCard, GridFolderCard } from './GridDocCard'
 import { ShareProjectModal } from '../admin/ShareProjectModal'
+import { WorkspaceShareModal } from '../admin/WorkspaceShareModal'
+import SubprojectTabs from './SubprojectTabs'
+import SubprojectBanner from './SubprojectBanner'
+import DocTypeFolders from './DocTypeFolders'
 
 type OfiEntry    = { id: string; no_oficio: string | null; asunto: string; tipo: string; proyecto_id: string | null; especialidad: string | null }
 type MesaTecnica = { id: string; nombre: string; codigo: string | null; especialidad: string | null }
@@ -1578,13 +1582,14 @@ function QuickEditProjectModal({ project, onClose }: {
   )
 }
 
-function ProjectCard({ project, docCount, disciplines, lastUpload, workspaceId, isAdmin, subprojectCount, coverUrl, onSelect, onEdit, onShare }: {
+function ProjectCard({ project, docCount, disciplines, lastUpload, workspaceId, isAdmin, isOwner, subprojectCount, coverUrl, onSelect, onEdit, onShare }: {
   project: Project
   docCount: number
   disciplines: number
   lastUpload: string | null
   workspaceId: string
   isAdmin: boolean
+  isOwner: boolean
   subprojectCount: number
   coverUrl: string | null
   onSelect: (id: string) => void
@@ -1909,6 +1914,7 @@ function ProjectsView({
               lastUpload={lastUpload}
               workspaceId={workspaceId}
               isAdmin={isAdmin}
+              isOwner={userRole === 'owner'}
               subprojectCount={subprojectCount}
               coverUrl={coverUrls[project.id] ?? null}
               onSelect={onSelect}
@@ -1929,6 +1935,7 @@ function ProjectsView({
         <ShareProjectModal
           projectId={shareProject.id}
           projectName={shareProject.name}
+          isOwner={userRole === 'owner'}
           onClose={() => setShareProject(null)}
         />
       )}
@@ -2070,23 +2077,33 @@ function ProjectDetailView({
   const [dragOverTarget,   setDragOverTarget]   = useState<string | null>(null)  // folderId | 'root__<groupKey>'
   const isAdmin        = ['owner', 'admin'].includes(userRole)
   const canManageProjects = ['owner', 'admin', 'manager'].includes(userRole)
+  const canReplace        = ['owner', 'admin', 'manager', 'engineer'].includes(userRole)
   const [showFolderModal,  setShowFolderModal]  = useState(false)
   const [folderModalSpec,  setFolderModalSpec]  = useState('')  // specCode for new folder
   const [folderModalName,  setFolderModalName]  = useState('')  // folder name
+  const [folderModalIsRoot, setFolderModalIsRoot] = useState(true) // true = root (specialty required)
   const [savingFolderModal, setSavingFolderModal] = useState(false)
   const [showMoveMenu,     setShowMoveMenu]     = useState(false)
   const [movingToFolder,   setMovingToFolder]   = useState(false)
   const [activeTab,        setActiveTab]        = useState<'documents' | 'metrics' | 'brief' | 'kota'>('documents')
+  // Subproject tabs + doctype folder filters
+  const [activeSubId,      setActiveSubId]      = useState<string | null>(null)
+  const [filterDocTypeFolder, setFilterDocTypeFolder] = useState<string | null>(null)
+  const [filterPlanoFormat,   setFilterPlanoFormat]   = useState<'pdf' | 'dwg' | null>(null)
   // Move folder modal
   const [movingFolder,     setMovingFolder]     = useState<DocFolder | null>(null)
   const [moveFolderTarget, setMoveFolderTarget] = useState('')  // target projectId
   const [moveFolderSpec,   setMoveFolderSpec]   = useState('')  // specialty code
   const [savingMoveFolder, setSavingMoveFolder] = useState(false)
   const [openMenuId,       setOpenMenuId]       = useState<string | null>(null)
+  const [openMenuUp,       setOpenMenuUp]       = useState(false)
 
   // ── Reset drill-down on project change ──────────────────────────────────────
   useEffect(() => {
     setGridDrillFolder(null)
+    setActiveSubId(null)
+    setFilterDocTypeFolder(null)
+    setFilterPlanoFormat(null)
   }, [project.id])
 
   // ── Sync folders with server after router.refresh() ──────────────────────
@@ -2261,13 +2278,29 @@ function ProjectDetailView({
   // Tipos de documento disponibles en el pool
   const usedDocTypes = [...new Set(poolDocs.map(d => d.doc_type).filter((t): t is string => !!t))].sort()
 
-  let filtered = filterProject === 'all' ? poolDocs : poolDocs.filter(d => d.project_id === filterProject)
+  // Apply activeSubId first: null = project root, string = that subproject
+  const subFilteredBase = poolDocs.filter(d =>
+    activeSubId === null
+      ? d.project_id === project.id
+      : d.project_id === activeSubId
+  )
+  let filtered = filterProject === 'all' ? subFilteredBase : subFilteredBase.filter(d => d.project_id === filterProject)
   if (filterStatus !== 'all')    filtered = filtered.filter(d => d.status === filterStatus)
   if (filterSpecialty !== 'all') filtered = filtered.filter(d =>
     filterSpecialty === 'none' ? !getSpecCode(d) : getSpecCode(d) === filterSpecialty
   )
   if (filterDocType !== 'all')   filtered = filtered.filter(d => (d.doc_type || '') === filterDocType)
   if (gridDrillFolder)           filtered = filtered.filter(d => d.folder_id === gridDrillFolder.id)
+  // Apply doctype folder filter
+  if (filterDocTypeFolder !== null) filtered = filtered.filter(d => d.doc_type === filterDocTypeFolder)
+  if (filterPlanoFormat !== null) {
+    filtered = filtered.filter(d => {
+      const ft = (d.file_type || '').toLowerCase()
+      if (filterPlanoFormat === 'dwg') return ft === 'dwg' || ft === 'dxf'
+      // 'pdf' — everything that is not dwg/dxf
+      return ft !== 'dwg' && ft !== 'dxf'
+    })
+  }
 
   // Agrupar por disciplina (solo versiones vigentes)
   const grouped: Record<string, Doc[]> = {}
@@ -2299,7 +2332,7 @@ function ProjectDetailView({
   }
 
   function toggleAll() {
-    setSelected(selected.size === filtered.length && filtered.length > 0
+    setSelected(selected.size > 0
       ? new Set()
       : new Set(filtered.map(d => d.id))
     )
@@ -2352,8 +2385,11 @@ function ProjectDetailView({
     const pendingReq = deleteRequests.find(r => r.document_id === doc.id)
     if (isAdmin) {
       if (!confirm(`¿Eliminar "${name}" permanentemente?`)) return
-      if (pendingReq) await approveDeleteRequest(pendingReq.id, doc.id)
-      else await deleteDocumentVersion(doc.id)
+      let result
+      if (pendingReq) result = await approveDeleteRequest(pendingReq.id, doc.id)
+      else result = await deleteDocumentVersion(doc.id)
+      if (result && 'error' in result) { alert('Error al eliminar: ' + result.error); return }
+      router.refresh()
     } else {
       if (!confirm('¿Solicitar eliminación de este documento? Un administrador deberá aprobarlo.')) return
       await requestDeleteDocument(doc.id)
@@ -2418,24 +2454,61 @@ function ProjectDetailView({
       {/* ── Sección de Subproyectos (solo si el proyecto es raíz y tiene/puede tener subproyectos) ── */}
       {!parentProject && (
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-violet-500" />
-              <span className="text-sm font-bold text-[#1A2744]">Subproyectos</span>
-              {subprojects.length > 0 && (
-                <span className="text-xs bg-violet-100 text-violet-600 font-semibold px-2 py-0.5 rounded-full">
-                  {subprojects.length}
-                </span>
-              )}
+          {/* Tabs scrollables de subproyectos (solo cuando hay subproyectos) */}
+          {subprojects.length > 0 && (
+            <div className="mb-3">
+              <SubprojectTabs
+                subprojects={subprojects}
+                activeSubId={activeSubId}
+                onSelect={(id) => {
+                  setActiveSubId(id)
+                  setFilterDocTypeFolder(null)
+                  setFilterPlanoFormat(null)
+                  if (id !== null) {
+                    setFilterProject('all')
+                  } else {
+                    setFilterProject(project.id)
+                  }
+                }}
+                rootLabel="General"
+              />
             </div>
-            {canManageProjects && (
+          )}
+
+          {/* Banner del subproyecto activo */}
+          {activeSubId !== null && (() => {
+            const activeSub = subprojects.find(s => s.id === activeSubId)
+            if (!activeSub) return null
+            const subDocCount = documents.filter(d =>
+              d.project_id === activeSubId &&
+              d.is_current !== false &&
+              d.doc_status !== 'archived' &&
+              d.doc_status !== 'deleted'
+            ).length
+            return (
+              <SubprojectBanner
+                name={activeSub.name}
+                docCount={subDocCount}
+                onBack={() => {
+                  setActiveSubId(null)
+                  setFilterDocTypeFolder(null)
+                  setFilterPlanoFormat(null)
+                  setFilterProject(project.id)
+                }}
+              />
+            )
+          })()}
+
+          {/* Botón nuevo subproyecto */}
+          {canManageProjects && (
+            <div className="flex justify-end mb-2">
               <button onClick={() => setShowCreateSub(v => !v)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 text-xs font-semibold text-violet-600 hover:bg-violet-50 transition-colors">
                 <Plus className="w-3.5 h-3.5" />
                 Nuevo subproyecto
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Formulario crear subproyecto */}
           {showCreateSub && (
@@ -2468,49 +2541,18 @@ function ProjectDetailView({
             </div>
           )}
 
-          {/* Cards de subproyectos */}
-          {subprojects.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {subprojects.map(sub => {
-                const subDocs = documents.filter(d =>
-                  d.project_id === sub.id &&
-                  d.is_current !== false &&
-                  d.doc_status !== 'archived' &&
-                  d.doc_status !== 'deleted'
-                )
-                return (
-                  <button key={sub.id} onClick={() => onSelectSub(sub.id)}
-                    className="flex items-center gap-3 p-4 bg-white border border-slate-100 rounded-xl hover:border-violet-200 hover:shadow-sm transition-all text-left group">
-                    <div className="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center flex-shrink-0 group-hover:bg-violet-100 transition-colors">
-                      <Layers className="w-5 h-5 text-violet-500" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#1A2744] truncate">{sub.name}</p>
-                      {sub.description && (
-                        <p className="text-xs text-slate-400 truncate mt-0.5">{sub.description}</p>
-                      )}
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        {subDocs.length} documento{subDocs.length !== 1 ? 's' : ''}
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-violet-400 transition-colors flex-shrink-0" />
-                  </button>
-                )
-              })}
+          {/* Empty state: sin subproyectos y sin formulario abierto */}
+          {subprojects.length === 0 && !showCreateSub && (
+            <div className="bg-white border border-dashed border-slate-200 rounded-xl p-6 text-center">
+              <Layers className="w-6 h-6 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm text-slate-400">Sin subproyectos aún.</p>
+              {canManageProjects && (
+                <button onClick={() => setShowCreateSub(true)}
+                  className="text-xs text-violet-500 hover:text-violet-700 font-medium mt-1">
+                  Crear el primero →
+                </button>
+              )}
             </div>
-          ) : (
-            !showCreateSub && (
-              <div className="bg-white border border-dashed border-slate-200 rounded-xl p-6 text-center">
-                <Layers className="w-6 h-6 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm text-slate-400">Sin subproyectos aún.</p>
-                {canManageProjects && (
-                  <button onClick={() => setShowCreateSub(true)}
-                    className="text-xs text-violet-500 hover:text-violet-700 font-medium mt-1">
-                    Crear el primero →
-                  </button>
-                )}
-              </div>
-            )
           )}
         </div>
       )}
@@ -2588,20 +2630,19 @@ function ProjectDetailView({
             Seleccionar todos
           </label>
 
-          {/* Filtro por subproyecto */}
+          {/* Filtro por subproyecto — dropdown */}
           {subprojects.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[{ id: project.id, label: 'Principal' }, ...subprojects.map(s => ({ id: s.id, label: s.name })), { id: 'all', label: 'Todos' }].map(opt => (
-                <button key={opt.id} onClick={() => { setFilterProject(opt.id); setSelected(new Set()) }}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${
-                    filterProject === opt.id
-                      ? 'bg-[#1A2744] text-white'
-                      : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'
-                  }`}>
-                  {opt.label}
-                </button>
+            <select
+              value={filterProject}
+              onChange={e => { setFilterProject(e.target.value); setSelected(new Set()) }}
+              className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40"
+            >
+              <option value={project.id}>Principal</option>
+              {subprojects.map(s => (
+                <option key={s.id} value={s.id}>{s.name}</option>
               ))}
-            </div>
+              <option value="all">Todos los proyectos</option>
+            </select>
           )}
 
           {/* Filtro por tipo de documento */}
@@ -2632,22 +2673,19 @@ function ProjectDetailView({
             </select>
           )}
 
-          {/* Filtros de estado */}
-          {(['all', 'draft', 'review', 'approved'] as const).map(f => (
-            <button key={f} onClick={() => setFilterStatus(f)}
-              className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${
-                filterStatus === f
-                  ? 'bg-[#1A2744] text-white'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'
-              }`}>
-              {f === 'all' ? 'Todos' : STATUS_CONFIG[f]?.label}
-              {f !== 'all' && (
-                <span className="ml-1.5 opacity-70">
-                  {currentDocs.filter(d => d.status === f).length}
-                </span>
-              )}
-            </button>
-          ))}
+          {/* Filtros de estado — dropdown */}
+          <select
+            value={filterStatus}
+            onChange={e => setFilterStatus(e.target.value)}
+            className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40"
+          >
+            <option value="all">Estado: Todos</option>
+            {(['draft', 'review', 'approved'] as const).map(f => (
+              <option key={f} value={f}>
+                {STATUS_CONFIG[f]?.label} ({currentDocs.filter(d => d.status === f).length})
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center gap-2">
@@ -2736,8 +2774,47 @@ function ProjectDetailView({
             </div>
           )}
 
+          {/* Archivar / Solicitar eliminación — solo cuando hay selección */}
+          {selected.size > 0 && (
+            <button
+              onClick={async () => {
+                if (isAdmin) {
+                  if (!confirm(`¿Archivar ${selected.size} documento(s) seleccionados?`)) return
+                  for (const id of selected) await archiveDocument(id)
+                  setSelected(new Set())
+                  router.refresh()
+                } else {
+                  if (!confirm(`¿Solicitar eliminación de ${selected.size} documento(s)? Un administrador deberá aprobar.`)) return
+                  for (const id of selected) await requestDeleteDocument(id)
+                  setSelected(new Set())
+                  router.refresh()
+                }
+              }}
+              className="flex items-center gap-2 border border-red-200 text-red-600 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-red-50 transition-colors"
+            >
+              {isAdmin ? <Archive className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+              {isAdmin ? `Archivar (${selected.size})` : `Solicitar eliminación (${selected.size})`}
+            </button>
+          )}
+
+          {/* Eliminar seleccionados — solo owner/admin */}
+          {selected.size > 0 && isAdmin && (
+            <button
+              onClick={async () => {
+                if (!confirm(`¿Eliminar ${selected.size} documento(s) seleccionados permanentemente? Esta acción no se puede deshacer.`)) return
+                for (const id of selected) await deleteDocumentVersion(id)
+                setSelected(new Set())
+                router.refresh()
+              }}
+              className="flex items-center gap-2 bg-red-500 text-white px-3 py-2 rounded-lg text-xs font-bold hover:bg-red-600 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {`Eliminar (${selected.size})`}
+            </button>
+          )}
+
           {/* Nueva carpeta global */}
-          <button onClick={() => { setFolderModalSpec(usedSpecialties[0]?.code || ''); setFolderModalName(''); setShowFolderModal(true) }}
+          <button onClick={() => { setFolderModalSpec(usedSpecialties[0]?.code || ''); setFolderModalName(''); setFolderModalIsRoot(!gridDrillFolder); setShowFolderModal(true) }}
             className="flex items-center gap-2 border border-slate-200 text-slate-600 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors">
             <FolderPlus className="w-3.5 h-3.5" />
             Nueva carpeta
@@ -2904,8 +2981,10 @@ function ProjectDetailView({
 
           // Latest doc date per folder (for folder card subtitle)
           const latestDateByFolder: Record<string, string> = {}
+          const docCountByFolder: Record<string, number> = {}
           gridDocs.forEach(d => {
             if (!d.folder_id) return
+            docCountByFolder[d.folder_id] = (docCountByFolder[d.folder_id] ?? 0) + 1
             const date = d.emission_date ?? d.created_at
             if (date && (!latestDateByFolder[d.folder_id] || date > latestDateByFolder[d.folder_id])) {
               latestDateByFolder[d.folder_id] = date
@@ -2921,13 +3000,11 @@ function ProjectDetailView({
                 <div className="flex items-center gap-2 mb-3">
                   <button
                     onClick={() => setGridDrillFolder(null)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1A2744] transition-colors"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#1A2744] hover:bg-slate-100 transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    Atrás
+                    Documentos
                   </button>
-                  <span className="text-xs text-slate-300">›</span>
-                  <span className="text-xs text-slate-500">Documentos</span>
                   <span className="text-xs text-slate-300">›</span>
                   <span className="text-xs font-semibold text-[#1A2744]">{gridDrillFolder.name}</span>
                 </div>
@@ -2944,6 +3021,7 @@ function ProjectDetailView({
                       onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
                       versionDate={doc.emission_date ?? doc.created_at}
                       presignedUrl={pdfPresignedUrls[doc.id]}
+                      onReplace={canReplace ? () => setReplaceDoc(doc) : undefined}
                     />
                   ))}
                 </div>
@@ -2953,40 +3031,59 @@ function ProjectDetailView({
 
           // Normal grid: folders + docs without folder_id
           const rootGridDocs = gridDocs.filter(d => d.folder_id === null)
+          // Should we show the doc grid?
+          // Hide when PLA is selected but no format filter (show subcarpetas PDFs/DWGs instead)
+          const showDocGrid = !(filterDocTypeFolder === 'PLA' && filterPlanoFormat === null)
           return (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {/* Carpetas primero */}
-              {allFolders.map(folder => {
-                const isDragTarget = dragOverTarget === folder.id
-                return (
-                  <GridFolderCard
-                    key={folder.id}
-                    folder={folder}
-                    isDragTarget={isDragTarget}
-                    onClick={() => setGridDrillFolder(folder)}
-                    onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
-                    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
-                    onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
-                    onRename={() => { setEditingFolderId(folder.id); setEditingFolderName(folder.name) }}
-                    latestDate={latestDateByFolder[folder.id]}
-                  />
-                )
-              })}
-              {/* Documentos sin carpeta */}
-              {rootGridDocs.map(doc => (
-                <GridDocCard
-                  key={doc.id}
-                  doc={doc}
-                  isSelected={selected.has(doc.id)}
-                  onOpen={() => setSlideDoc(doc)}
-                  onSelect={() => toggleDoc(doc.id)}
-                  draggable
-                  onDragStart={() => setDraggingDocId(doc.id)}
-                  onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
-                  versionDate={doc.emission_date ?? doc.created_at}
-                  presignedUrl={pdfPresignedUrls[doc.id]}
-                />
-              ))}
+            <div>
+              {/* Carpetas virtuales por tipo de documento */}
+              <DocTypeFolders
+                docs={filtered}
+                activeDocType={filterDocTypeFolder}
+                activePlanoFormat={filterPlanoFormat}
+                onSelectType={(code) => { setFilterDocTypeFolder(code); setFilterPlanoFormat(null) }}
+                onSelectPlanoFormat={(fmt) => setFilterPlanoFormat(fmt)}
+                onBack={() => { setFilterDocTypeFolder(null); setFilterPlanoFormat(null) }}
+              />
+
+              {showDocGrid && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                  {/* Carpetas primero — solo las que tienen documentos (solo cuando no hay filtro de tipo activo) */}
+                  {filterDocTypeFolder === null && allFolders.filter(f => (docCountByFolder[f.id] ?? 0) > 0).map(folder => {
+                    const isDragTarget = dragOverTarget === folder.id
+                    return (
+                      <GridFolderCard
+                        key={folder.id}
+                        folder={folder}
+                        isDragTarget={isDragTarget}
+                        onClick={() => setGridDrillFolder(folder)}
+                        onDragOver={e => { e.preventDefault(); setDragOverTarget(folder.id) }}
+                        onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverTarget(null) }}
+                        onDrop={e => { e.preventDefault(); if (draggingDocId) handleDropOnFolder(draggingDocId, folder.id) }}
+                        onRename={() => { setEditingFolderId(folder.id); setEditingFolderName(folder.name) }}
+                        latestDate={latestDateByFolder[folder.id]}
+                        docCount={docCountByFolder[folder.id] ?? 0}
+                      />
+                    )
+                  })}
+                  {/* Documentos sin carpeta (o todos cuando hay filtro de tipo) */}
+                  {(filterDocTypeFolder !== null ? gridDocs : rootGridDocs).map(doc => (
+                    <GridDocCard
+                      key={doc.id}
+                      doc={doc}
+                      isSelected={selected.has(doc.id)}
+                      onOpen={() => setSlideDoc(doc)}
+                      onSelect={() => toggleDoc(doc.id)}
+                      draggable
+                      onDragStart={() => setDraggingDocId(doc.id)}
+                      onDragEnd={() => { setDraggingDocId(null); setDragOverTarget(null) }}
+                      versionDate={doc.emission_date ?? doc.created_at}
+                      presignedUrl={pdfPresignedUrls[doc.id]}
+                      onReplace={canReplace ? () => setReplaceDoc(doc) : undefined}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )
         })()
@@ -3156,17 +3253,17 @@ function ProjectDetailView({
                           <div className="flex items-center gap-0.5 w-28 justify-end">
                             {doc.storage_key && <a href={`/api/documents/view/${doc.id}`} target="_blank" rel="noopener noreferrer" title="Ver archivo" className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#00C2FF]/10 text-slate-400 hover:text-[#00C2FF]"><Eye className="w-3.5 h-3.5" /></a>}
                             <button onClick={() => setSlideDoc(doc)} title="Detalles y comentarios" className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#00C2FF]/10 text-slate-400 hover:text-[#00C2FF]"><SlidersHorizontal className="w-3.5 h-3.5" /></button>
-                            {canManageProjects && !isPendingDelete && <button onClick={() => setReplaceDoc(doc)} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><RefreshCw className="w-3.5 h-3.5" /></button>}
+                            {canReplace && !isPendingDelete && <button onClick={() => setReplaceDoc(doc)} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><RefreshCw className="w-3.5 h-3.5" /></button>}
                             <div className="relative">
                               <button
-                                onClick={e => { e.stopPropagation(); setOpenMenuId(openMenuId === doc.id ? null : doc.id) }}
+                                onClick={e => { e.stopPropagation(); const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect(); setOpenMenuUp(window.innerHeight - r.bottom < 160); setOpenMenuId(openMenuId === doc.id ? null : doc.id) }}
                                 className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"
                                 title="Acciones"
                               >
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
                               {openMenuId === doc.id && (
-                                <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-44">
+                                <div className={`absolute right-0 z-20 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-44 ${openMenuUp ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
                                   {doc.storage_key && (
                                     <a
                                       href={`/api/documents/download/${doc.id}`}
@@ -3355,14 +3452,14 @@ function ProjectDetailView({
                         </button>
                         <div className="relative">
                           <button
-                            onClick={e => { e.stopPropagation(); setOpenMenuId(openMenuId === doc.id ? null : doc.id) }}
+                            onClick={e => { e.stopPropagation(); const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect(); setOpenMenuUp(window.innerHeight - r.bottom < 160); setOpenMenuId(openMenuId === doc.id ? null : doc.id) }}
                             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"
                             title="Acciones"
                           >
                             <MoreHorizontal className="w-3.5 h-3.5" />
                           </button>
                           {openMenuId === doc.id && (
-                            <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-44">
+                            <div className={`absolute right-0 z-20 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-44 ${openMenuUp ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
                               {doc.storage_key && (
                                 <a
                                   href={`/api/documents/download/${doc.id}`}
@@ -3594,16 +3691,23 @@ function ProjectDetailView({
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 mb-1 block">
-                  Código de disciplina <span className="font-normal text-slate-400">(opcional — ej: AARQ, EEST, HIDR)</span>
+                  Código de disciplina{' '}
+                  {folderModalIsRoot
+                    ? <span className="text-red-400 font-semibold">*</span>
+                    : <span className="font-normal text-slate-400">(opcional)</span>
+                  }
                 </label>
                 <input
                   value={folderModalSpec}
                   onChange={e => setFolderModalSpec(e.target.value.toUpperCase())}
                   onKeyDown={e => { if (e.key === 'Enter') handleCreateFolderModal() }}
-                  placeholder="Ej: AARQ"
+                  placeholder={folderModalIsRoot ? 'Ej: AARQ, EEST, HIDR' : 'Ej: AARQ (opcional)'}
                   maxLength={8}
                   className="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/40 font-mono uppercase"
                 />
+                {folderModalIsRoot && (
+                  <p className="text-[10px] text-slate-400 mt-1">Las carpetas raíz agrupan documentos por disciplina.</p>
+                )}
               </div>
             </div>
             <div className="flex justify-end gap-2 px-6 pb-5">
@@ -3613,7 +3717,7 @@ function ProjectDetailView({
               </button>
               <button
                 onClick={handleCreateFolderModal}
-                disabled={savingFolderModal || !folderModalName.trim()}
+                disabled={savingFolderModal || !folderModalName.trim() || (folderModalIsRoot && !folderModalSpec.trim())}
                 className="px-4 py-2 text-sm font-semibold bg-[#1A2744] text-white rounded-lg hover:bg-[#243660] disabled:opacity-50 transition-colors flex items-center gap-2">
                 {savingFolderModal && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Crear carpeta
@@ -3651,6 +3755,7 @@ export default function DocumentsPanel({
   const searchParams = useSearchParams()
   const selectedProjectId = searchParams.get('project')
   const [showUpload, setShowUpload] = useState(false)
+  const [showWsShare, setShowWsShare] = useState(false)
   const [lastUploadConfig, setLastUploadConfig] = useState<LastUploadConfig | null>(null)
   const isAdmin = userRole === 'owner' || userRole === 'admin'
 
@@ -3688,11 +3793,20 @@ export default function DocumentsPanel({
               Selecciona un proyecto para ver y descargar sus documentos organizados por disciplina.
               Siempre encontrarás aquí la versión más actualizada de cada entregable.
             </p>
-            <button onClick={() => setShowUpload(true)}
-              className="flex items-center gap-2 bg-[#1A2744] text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-[#243660] transition-colors">
-              <Upload className="w-3.5 h-3.5" />
-              Subir documento
-            </button>
+            <div className="flex items-center gap-2">
+              {userRole === 'owner' && (
+                <button onClick={() => setShowWsShare(true)}
+                  className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-4 py-2 rounded-lg text-xs font-bold hover:border-[#00C2FF] hover:text-[#00C2FF] transition-colors">
+                  <Globe className="w-3.5 h-3.5" />
+                  Compartir todo
+                </button>
+              )}
+              <button onClick={() => setShowUpload(true)}
+                className="flex items-center gap-2 bg-[#1A2744] text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-[#243660] transition-colors">
+                <Upload className="w-3.5 h-3.5" />
+                Subir documento
+              </button>
+            </div>
           </div>
 
           <ProjectsView
@@ -3725,6 +3839,15 @@ export default function DocumentsPanel({
           docFolders={docFolders}
           docBrief={docBriefs.find(b => b.project_id === selectedProject.id) ?? null}
           pdfPresignedUrls={pdfPresignedUrls}
+        />
+      )}
+
+      {/* Modal compartir workspace */}
+      {showWsShare && (
+        <WorkspaceShareModal
+          workspaceId={workspaceId}
+          workspaceName='Workspace'
+          onClose={() => setShowWsShare(false)}
         />
       )}
 
