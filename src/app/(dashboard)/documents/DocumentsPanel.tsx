@@ -2464,6 +2464,11 @@ function ProjectDetailView({
                   setActiveSubId(id)
                   setFilterDocTypeFolder(null)
                   setFilterPlanoFormat(null)
+                  if (id !== null) {
+                    setFilterProject('all')
+                  } else {
+                    setFilterProject(project.id)
+                  }
                 }}
                 rootLabel="General"
               />
@@ -2488,6 +2493,7 @@ function ProjectDetailView({
                   setActiveSubId(null)
                   setFilterDocTypeFolder(null)
                   setFilterPlanoFormat(null)
+                  setFilterProject(project.id)
                 }}
               />
             )
