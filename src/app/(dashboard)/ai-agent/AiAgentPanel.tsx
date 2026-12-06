@@ -7,6 +7,7 @@ import {
   FolderOpen, Clock, Sparkles, Tag, ChevronUp, BookOpen, Save,
   MessageCircle, Send,
 } from 'lucide-react'
+import KotaBulkPanel from './KotaBulkPanel'
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export default function AiAgentPanel({
   const [userHint,       setUserHint]       = useState('')
 
   // Tab activo
-  const [activeTab,      setActiveTab]      = useState<'extraction' | 'datos' | 'query'>('extraction')
+  const [activeTab,      setActiveTab]      = useState<'extraction' | 'datos' | 'query' | 'bulk'>('extraction')
 
   // Consultas RAG
   const [queryInput,     setQueryInput]     = useState('')
@@ -546,6 +547,17 @@ export default function AiAgentPanel({
             <MessageCircle className="w-3.5 h-3.5" />
             Consultar
           </button>
+          <button
+            onClick={() => setActiveTab('bulk')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+              activeTab === 'bulk'
+                ? 'bg-white text-[#1A2744] shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Carga masiva
+          </button>
         </div>
       )}
 
@@ -808,6 +820,15 @@ export default function AiAgentPanel({
             Aprueba más planos para mejores respuestas.
           </p>
         </div>
+      )}
+
+      {/* ── Carga masiva ───────────────────────────────────────────────────── */}
+      {projectId && activeTab === 'bulk' && (
+        <KotaBulkPanel
+          workspaceId={workspaceId}
+          projects={projects}
+          initialProjectId={selectedProject?.id}
+        />
       )}
 
       {/* ── Selector de documento / upload ───────────────────────────────── */}
