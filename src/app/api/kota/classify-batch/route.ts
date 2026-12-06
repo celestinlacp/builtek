@@ -42,19 +42,29 @@ Responde SOLO con JSON válido sin markdown, con esta estructura exacta:
 Nombres de archivo a clasificar:
 ${filenames.map((f: string, i: number) => `${i + 1}. ${f}`).join('\n')}`
 
-  const result = await model.generateContent(prompt)
-  const text = result.response.text().trim()
-
-  // Strip markdown code blocks if present
-  const jsonText = text
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/```\s*$/i, '')
-    .trim()
-  const parsed = JSON.parse(jsonText)
-
   // Suppress unused variable warning
   void project_id
 
-  return NextResponse.json(parsed)
+  try {
+    const result = await model.generateContent(prompt)
+    const text = result.response.text().trim()
+    const jsonText = text
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim()
+    const parsed = JSON.parse(jsonText)
+    return NextResponse.json(parsed)
+  } catch (err: unknown) {
+    const e = err as { message?: string }
+    console.error('[classify-batch] Gemini error:', err)
+    return NextResponse.json(
+      {
+        error: 'classify_failed',
+        message: e?.message ?? 'Error al clasificar con Gemini',
+        classifications: [],
+      },
+      { status: 500 }
+    )
+  }
 }
