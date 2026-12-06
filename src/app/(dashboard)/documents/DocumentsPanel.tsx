@@ -8,7 +8,7 @@ import { createOficio } from '../oficios/actions'
 import {
   Upload, Download, Trash2, ChevronDown, ChevronRight, ArrowLeft, Package,
   FolderOpen, FolderPlus, Folder, CheckCircle2, Clock, XCircle, Eye, AlertTriangle, ShieldCheck, ShieldX, X, Loader2, History, GitBranch, SlidersHorizontal, Info, RefreshCw, Camera, Plus, Layers, Pencil, Milestone, LayoutList, AlignJustify, Share2, BookOpen, Sparkles,
-  MoreHorizontal, Archive, LayoutGrid, Globe,
+  MoreHorizontal, Archive, LayoutGrid, Globe, Zap,
 } from 'lucide-react'
 import ProjectBriefTab, { type BriefSection } from './ProjectBriefTab'
 import KotaDashboard from './KotaDashboard'
@@ -21,6 +21,7 @@ import { WorkspaceShareModal } from '../admin/WorkspaceShareModal'
 import SubprojectTabs from './SubprojectTabs'
 import SubprojectBanner from './SubprojectBanner'
 import DocTypeFolders from './DocTypeFolders'
+import KotaBulkPanel from '../ai-agent/KotaBulkPanel'
 
 type OfiEntry    = { id: string; no_oficio: string | null; asunto: string; tipo: string; proyecto_id: string | null; especialidad: string | null }
 type MesaTecnica = { id: string; nombre: string; codigo: string | null; especialidad: string | null }
@@ -2028,7 +2029,7 @@ function SubprojectHero({
 
 function ProjectDetailView({
   project, documents, workspaceId, userRole, deleteRequests, currentUserId,
-  subprojects, parentProject, onBack, onUpload, onSelectSub, coverUrls, docFolders, docBrief, pdfPresignedUrls,
+  subprojects, parentProject, onBack, onUpload, onSelectSub, coverUrls, docFolders, docBrief, pdfPresignedUrls, projects,
 }: {
   project: Project & { kota_data?: Record<string, any> | null }
   documents: Doc[]
@@ -2045,7 +2046,9 @@ function ProjectDetailView({
   docFolders: DocFolder[]
   docBrief: { sections: BriefSection[] } | null
   pdfPresignedUrls: Record<string, string>
+  projects: Project[]
 }) {
+  const [showBulkModal,    setShowBulkModal]    = useState(false)
   const [selected,         setSelected]         = useState<Set<string>>(new Set())
   const [filterStatus,     setFilterStatus]     = useState('all')
   const [filterSpecialty,  setFilterSpecialty]  = useState('all')
@@ -2809,6 +2812,17 @@ function ProjectDetailView({
             <FolderPlus className="w-3.5 h-3.5" />
             Nueva carpeta
           </button>
+
+          {/* Carga masiva Kota — solo owner, admin, manager */}
+          {['owner', 'admin', 'manager'].includes(userRole) && (
+            <button
+              onClick={() => setShowBulkModal(true)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-violet-200 text-xs font-semibold text-violet-600 hover:bg-violet-50 transition-colors"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Carga masiva
+            </button>
+          )}
 
           {/* Subir */}
           <button onClick={onUpload}
@@ -3750,6 +3764,37 @@ function ProjectDetailView({
           </div>
         </div>
       )}
+
+      {/* Modal Carga masiva Kota */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Zap className="w-5 h-5 text-violet-500" />
+                <span className="text-base font-bold text-[#1A2744]">Carga masiva — Kota</span>
+                <span className="text-xs bg-violet-100 text-violet-600 font-semibold px-2 py-0.5 rounded-full">Beta</span>
+              </div>
+              <button
+                onClick={() => setShowBulkModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {/* Panel */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <KotaBulkPanel
+                workspaceId={workspaceId}
+                projects={projects}
+                initialProjectId={project.id}
+                onClose={() => setShowBulkModal(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -3863,6 +3908,7 @@ export default function DocumentsPanel({
           docFolders={docFolders}
           docBrief={docBriefs.find(b => b.project_id === selectedProject.id) ?? null}
           pdfPresignedUrls={pdfPresignedUrls}
+          projects={projects}
         />
       )}
 

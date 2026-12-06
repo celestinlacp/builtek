@@ -13,9 +13,10 @@ type Props = {
   workspaceId: string
   projects: Project[]
   initialProjectId?: string
+  onClose?: () => void
 }
 
-export default function KotaBulkPanel({ workspaceId, projects, initialProjectId }: Props) {
+export default function KotaBulkPanel({ workspaceId, projects, initialProjectId, onClose }: Props) {
   const [panelState, setPanelState] = useState<PanelState>('idle')
   const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId ?? '')
   const [items, setItems] = useState<FileClassification[]>([])
@@ -401,7 +402,7 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId 
               )}
             </div>
             <button
-              onClick={reset}
+              onClick={() => { reset(); onClose?.() }}
               className="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1"
             >
               <X className="w-3.5 h-3.5" />
@@ -414,7 +415,7 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId 
           {/* Footer CTA */}
           <div className="flex items-center justify-between">
             <button
-              onClick={reset}
+              onClick={() => { reset(); onClose?.() }}
               className="text-sm text-slate-500 hover:text-slate-700 transition-colors"
             >
               Cancelar
@@ -484,6 +485,14 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId 
             Los documentos ya están disponibles en la sección de Documentos del proyecto.
           </p>
           <div className="flex items-center justify-center gap-3">
+            {onClose && (
+              <button
+                onClick={onClose}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors"
+              >
+                Cerrar
+              </button>
+            )}
             <button
               onClick={reset}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1A2744] text-white text-sm font-semibold hover:bg-[#243660] transition-colors"
