@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { CheckCircle2, Loader2, Pencil, Check, X } from 'lucide-react'
+import { CheckCircle2, Loader2, Pencil, Check, X, AlertTriangle } from 'lucide-react'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -93,6 +93,29 @@ function EditableCell({
   )
 }
 
+// ── Missing doc key inline input ─────────────────────────────────────────────
+
+function MissingDocKeyInput({ onSave }: { onSave: (val: string | null) => void }) {
+  const [val, setVal] = useState('')
+
+  const commit = () => {
+    if (val.trim()) onSave(val.trim())
+  }
+
+  return (
+    <input
+      value={val}
+      onChange={e => setVal(e.target.value)}
+      onKeyDown={e => {
+        if (e.key === 'Enter') { e.preventDefault(); commit() }
+      }}
+      onBlur={commit}
+      placeholder="Requerida *"
+      className="w-28 text-xs border border-red-400 rounded px-1.5 py-0.5 font-mono focus:outline-none focus:ring-1 focus:ring-red-300 placeholder:text-red-400"
+    />
+  )
+}
+
 // ── Status badge ─────────────────────────────────────────────────────────────
 
 function StatusBadge({ item }: { item: FileClassification }) {
@@ -178,10 +201,13 @@ export default function PreflightTable({ items, onChange, uploading }: Props) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
-            {items.map(item => (
+            {items.map(item => {
+              const missingDocKey = !item.doc_key && item.status !== 'skipped' && item.duplicateAction !== 'skip'
+              return (
               <tr
                 key={item.id}
                 className={`transition-colors ${
+                  missingDocKey ? 'bg-orange-50 border-l-2 border-orange-400' :
                   item.status === 'done' ? 'bg-green-50/30' :
                   item.status === 'error' ? 'bg-red-50/30' :
                   item.status === 'skipped' ? 'opacity-50' :
@@ -244,11 +270,17 @@ export default function PreflightTable({ items, onChange, uploading }: Props) {
 
                 {/* Clave */}
                 <td className="px-3 py-3">
-                  <EditableCell
-                    value={item.doc_key}
-                    onSave={val => updateItem(item.id, { doc_key: val })}
-                    disabled={uploading || item.status === 'done' || item.status === 'uploading'}
-                  />
+                  {missingDocKey && !uploading ? (
+                    <MissingDocKeyInput
+                      onSave={val => updateItem(item.id, { doc_key: val })}
+                    />
+                  ) : (
+                    <EditableCell
+                      value={item.doc_key}
+                      onSave={val => updateItem(item.id, { doc_key: val })}
+                      disabled={uploading || item.status === 'done' || item.status === 'uploading'}
+                    />
+                  )}
                 </td>
 
                 {/* Revisión */}
@@ -260,7 +292,15 @@ export default function PreflightTable({ items, onChange, uploading }: Props) {
 
                 {/* Estado */}
                 <td className="px-3 py-3">
-                  <StatusBadge item={item} />
+                  <div className="flex flex-col gap-1">
+                    <StatusBadge item={item} />
+                    {missingDocKey && (
+                      <span className="flex items-center gap-1 text-[10px] font-semibold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded-full w-fit">
+                        <AlertTriangle className="w-2.5 h-2.5" />
+                        Sin clave
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* Acción */}
@@ -309,7 +349,8 @@ export default function PreflightTable({ items, onChange, uploading }: Props) {
                   )}
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
