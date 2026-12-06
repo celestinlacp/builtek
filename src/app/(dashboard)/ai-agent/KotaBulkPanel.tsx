@@ -14,9 +14,10 @@ type Props = {
   projects: Project[]
   initialProjectId?: string
   onClose?: () => void
+  userRole?: string
 }
 
-export default function KotaBulkPanel({ workspaceId, projects, initialProjectId, onClose }: Props) {
+export default function KotaBulkPanel({ workspaceId, projects, initialProjectId, onClose, userRole }: Props) {
   const [panelState, setPanelState] = useState<PanelState>('idle')
   const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId ?? '')
   const [items, setItems] = useState<FileClassification[]>([])
@@ -186,6 +187,13 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
       return
     }
 
+    // Engineer role: limit to 1 file at a time
+    if (userRole === 'engineer' && allFiles.length > 1) {
+      setError('Como Engineer solo puedes subir un archivo a la vez.')
+      setPanelState('idle')
+      return
+    }
+
     // Classify with Kota
     let classifications: Array<{
       filename: string
@@ -229,17 +237,19 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
     const supabase = createClient()
     const docKeys = classifications.map(c => c.doc_key).filter(Boolean) as string[]
 
-    let existingKeys = new Set<string>()
+    let existingPairs = new Set<string>()
 
     if (docKeys.length > 0) {
       const { data: existing } = await supabase
         .from('documents')
-        .select('doc_key')
+        .select('doc_key, file_type')
         .eq('project_id', selectedProjectId)
         .eq('is_current', true)
         .in('doc_key', docKeys)
 
-      existingKeys = new Set(existing?.map(d => d.doc_key as string) ?? [])
+      existingPairs = new Set(
+        existing?.map((d: { doc_key: string; file_type: string | null }) => `${d.doc_key}|${d.file_type ?? ''}`) ?? []
+      )
     }
 
     // Build items for PreflightTable
@@ -247,7 +257,8 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
       const cls = classifications[i] ?? {
         doc_type: null, specialty_code: null, doc_key: null, revision: null, confidence: 'low' as const,
       }
-      const isDuplicate = cls.doc_key ? existingKeys.has(cls.doc_key) : false
+      const fileExt = file.name.split('.').pop()?.toLowerCase() ?? ''
+      const isDuplicate = cls.doc_key ? existingPairs.has(`${cls.doc_key}|${fileExt}`) : false
       return {
         id: crypto.randomUUID(),
         file,
@@ -359,7 +370,9 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
             Arrastra planos aquí o haz clic para seleccionar
           </p>
           <p className="text-xs text-slate-400">
-            PDF, DWG, DXF — también puedes subir un archivo .zip con múltiples planos
+            {userRole === 'engineer'
+              ? 'Arrastra un archivo PDF, DWG o DXF (máx. 1 archivo)'
+              : 'PDF, DWG, DXF — también puedes subir un archivo .zip con múltiples planos'}
           </p>
           {error && (
             <div className="mt-4 flex items-center justify-center gap-2 text-sm text-red-600">
