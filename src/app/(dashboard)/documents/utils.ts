@@ -43,11 +43,15 @@ export function parseMicSegments(docKey: string): MicSegments | null {
 // ── Catálogo estático TIPO_DOC ────────────────────────────────────────────────
 export const TIPO_DOC_DEFAULT: { code: string; name: string }[] = [
   { code: 'PLA', name: 'Plano' },
-  { code: 'MEM', name: 'Memoria de Cálculo' },
+  { code: 'CUA', name: 'Cuadernillo' },
+  { code: 'MCA', name: 'Memoria de Cálculo' },
+  { code: 'MEM', name: 'Memoria' },
+  { code: 'ESPTEC', name: 'Especificación Técnica' },
   { code: 'ESP', name: 'Especificación Técnica' },
+  { code: 'REP', name: 'Reporte' },
+  { code: 'OFI', name: 'Oficio' },
   { code: 'INF', name: 'Informe / Reporte' },
   { code: 'PRO', name: 'Procedimiento Constructivo' },
-  { code: 'OFI', name: 'Oficio' },
   { code: 'MIN', name: 'Minuta de Reunión' },
   { code: 'ACT', name: 'Acta' },
   { code: 'PRE', name: 'Presupuesto' },
