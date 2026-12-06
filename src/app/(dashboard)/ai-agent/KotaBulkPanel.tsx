@@ -76,8 +76,11 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId 
 
       // 3. Register in DB
       const ext = item.filename.split('.').pop()?.toLowerCase() ?? 'pdf'
-      const action = item.status === 'new' ? 'new'
-        : item.duplicateAction === 'replace' ? 'replace' : 'new_version'
+      let action: 'new' | 'new_version' | 'replace' = 'new'
+      if (item.status === 'duplicate' || item.status === 'new_version') {
+        if (item.duplicateAction === 'replace') action = 'replace'
+        else action = 'new_version'
+      }
 
       const registerRes = await fetch('/api/kota/register-document', {
         method: 'POST',
