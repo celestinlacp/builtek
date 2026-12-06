@@ -3015,7 +3015,16 @@ function ProjectDetailView({
                     Documentos
                   </button>
                   <span className="text-xs text-slate-300">›</span>
-                  <span className="text-xs font-semibold text-[#1A2744]">{gridDrillFolder.name}</span>
+                  {filterDocTypeFolder ? (
+                    <button
+                      onClick={() => { setFilterDocTypeFolder(null); setFilterPlanoFormat(null) }}
+                      className="text-xs font-semibold text-slate-500 hover:text-[#1A2744] hover:underline transition-colors"
+                    >
+                      {gridDrillFolder.name}
+                    </button>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#1A2744]">{gridDrillFolder.name}</span>
+                  )}
                   {filterDocTypeFolder && (
                     <>
                       <span className="text-xs text-slate-300">›</span>
