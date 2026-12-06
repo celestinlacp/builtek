@@ -2995,8 +2995,9 @@ function ProjectDetailView({
                 })
               : drillDocs
 
-            // No mostrar grid de docs cuando se está en carpeta PLA sin formato seleccionado
-            const showDrillDocGrid = !(filterDocTypeFolder === 'PLA' && filterPlanoFormat === null)
+            // Mostrar grid de docs solo cuando hay un tipo seleccionado (y no PLA sin formato)
+            const showDrillDocGrid = filterDocTypeFolder !== null &&
+              !(filterDocTypeFolder === 'PLA' && filterPlanoFormat === null)
 
             // Lookup de nombre de tipo de doc
             const tipoDocName = filterDocTypeFolder
