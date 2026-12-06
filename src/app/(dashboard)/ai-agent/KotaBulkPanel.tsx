@@ -22,6 +22,7 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
   const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId ?? '')
   const [items, setItems] = useState<FileClassification[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [classifyError, setClassifyError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [uploadedCount, setUploadedCount] = useState(0)
   const [errorCount, setErrorCount] = useState(0)
@@ -128,6 +129,14 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
       item.status !== 'skipped' && item.duplicateAction !== 'skip'
     )
 
+    // Safety net: skip items without doc_key (should not happen if canConfirm was respected)
+    for (const item of toUpload) {
+      if (!item.doc_key) {
+        console.warn('[KotaBulkPanel] Skipping item without doc_key:', item.filename)
+        updateItem(item.id, { status: 'skipped' })
+      }
+    }
+
     // Upload in chunks of 5
     for (let i = 0; i < toUpload.length; i += 5) {
       const chunk = toUpload.slice(i, i + 5)
@@ -215,14 +224,17 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
         })
       })
 
-      if (!response.ok) {
-        throw new Error('Error al clasificar archivos')
-      }
-
       const data = await response.json()
-      classifications = data.classifications ?? []
+
+      if (data.error || !response.ok) {
+        setClassifyError(data.message ?? 'No se pudo conectar con Kota. Verifica la API key de Gemini.')
+        classifications = data.classifications ?? []
+      } else {
+        classifications = data.classifications ?? []
+      }
     } catch {
       // If classification fails, proceed with empty classifications (low confidence)
+      setClassifyError('No se pudo conectar con Kota. Verifica la API key de Gemini.')
       classifications = allFiles.map(f => ({
         filename: f.name,
         doc_type: null,
@@ -307,9 +319,18 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
 
   const duplicateCount = items.filter(i => i.status === 'duplicate').length
 
+  const unclassified = items.filter(
+    item => !item.doc_key && item.status !== 'skipped' && item.duplicateAction !== 'skip'
+  ).length
+
+  const canConfirm = unclassified === 0 && !items.some(
+    i => i.status === 'duplicate' && !i.duplicateAction
+  )
+
   const reset = () => {
     setItems([])
     setError(null)
+    setClassifyError(null)
     setUploadedCount(0)
     setErrorCount(0)
     setPanelState('idle')
@@ -398,6 +419,18 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
       {/* ── Preflight ── */}
       {panelState === 'preflight' && (
         <div className="space-y-4">
+          {/* Classify error banner */}
+          {classifyError && (
+            <div className="mb-4 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+              <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-amber-800">Kota no pudo clasificar automáticamente</p>
+                <p className="text-xs text-amber-700 mt-0.5">{classifyError}</p>
+                <p className="text-xs text-amber-600 mt-1">Puedes clasificar cada archivo manualmente usando los campos editables.</p>
+              </div>
+            </div>
+          )}
+
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
@@ -433,14 +466,21 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
             >
               Cancelar
             </button>
-            <button
-              onClick={handleUpload}
-              disabled={hasUnresolvedDuplicates || uploadableCount === 0}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#1A2744] to-[#243660] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[#1A2744]/20"
-            >
-              <Upload className="w-4 h-4" />
-              Confirmar y subir ({uploadableCount} archivo{uploadableCount !== 1 ? 's' : ''})
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              {unclassified > 0 && (
+                <p className="text-xs text-orange-600 font-medium">
+                  {unclassified} archivo{unclassified !== 1 ? 's' : ''} sin clave Builtek — completa o descarta antes de subir
+                </p>
+              )}
+              <button
+                onClick={handleUpload}
+                disabled={!canConfirm || uploadableCount === 0}
+                className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#1A2744] to-[#243660] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[#1A2744]/20"
+              >
+                <Upload className="w-4 h-4" />
+                Confirmar y subir ({uploadableCount} archivo{uploadableCount !== 1 ? 's' : ''})
+              </button>
+            </div>
           </div>
         </div>
       )}
