@@ -149,10 +149,12 @@ export default function AiAgentPanel({
   projects,
   documents,
   workspaceId,
+  userRole,
 }: {
   projects:    Project[]
   documents:   DocMeta[]
   workspaceId: string
+  userRole?:   string
 }) {
   // Selección
   const [projectId,   setProjectId]   = useState('')
@@ -828,6 +830,7 @@ export default function AiAgentPanel({
           workspaceId={workspaceId}
           projects={projects}
           initialProjectId={selectedProject?.id}
+          userRole={userRole}
         />
       )}
 

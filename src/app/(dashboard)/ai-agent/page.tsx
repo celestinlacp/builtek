@@ -116,6 +116,7 @@ export default async function AiAgentPage() {
         projects={projects ?? []}
         documents={pdfDocs as any}
         workspaceId={wsId}
+        userRole={membership.role}
       />
     </div>
   )

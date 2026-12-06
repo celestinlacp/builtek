@@ -48,15 +48,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
-  // 3. Role check — owner only
+  // 3. Role check — owner, admin, manager, engineer
   const { data: member } = await supabase
     .from('workspace_members')
     .select('role')
     .eq('workspace_id', workspace_id)
     .eq('user_id', user.id)
     .single()
-  if (!member || member.role !== 'owner') {
-    return NextResponse.json({ error: 'Owner only' }, { status: 403 })
+  if (!member || !['owner', 'admin', 'manager', 'engineer'].includes(member.role)) {
+    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
 
   const admin = getAdminClient()

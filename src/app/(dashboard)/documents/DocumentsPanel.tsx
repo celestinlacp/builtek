@@ -3790,6 +3790,7 @@ function ProjectDetailView({
                 projects={projects}
                 initialProjectId={project.id}
                 onClose={() => setShowBulkModal(false)}
+                userRole={userRole}
               />
             </div>
           </div>
