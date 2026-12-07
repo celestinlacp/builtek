@@ -32,14 +32,22 @@ export default function SobreBuiltek() {
       />
       <main className="min-h-screen bg-[#0D1729] text-white">
         <nav className="border-b border-white/10">
-          <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
             <a href="/" className="text-white font-bold text-lg tracking-tight hover:text-[#00C2FF] transition-colors">
               Builtek
             </a>
-            <div className="flex items-center gap-6 text-sm">
-              <a href="/" className="text-gray-400 hover:text-white transition-colors">Inicio</a>
+            <div className="hidden md:flex items-center gap-6 text-sm text-gray-400">
+              <a href="/" className="hover:text-white transition-colors">Inicio</a>
+              <a href="/sobre-builtek" className="text-white font-medium">Nosotros</a>
+              <a href="/blog" className="hover:text-white transition-colors">Blog</a>
+              <a href="/contact" className="hover:text-white transition-colors">Contacto</a>
+            </div>
+            <div className="flex items-center gap-3 text-sm">
+              <a href="/login" className="text-gray-400 hover:text-white transition-colors">
+                Iniciar sesión
+              </a>
               <a href="/register" className="bg-[#00C2FF] text-[#0D1729] font-semibold px-4 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
-                Iniciar trial
+                Iniciar trial gratis
               </a>
             </div>
           </div>
@@ -123,13 +131,6 @@ export default function SobreBuiltek() {
               </table>
             </div>
             <p className="text-gray-500 text-sm mt-3">Precios más IVA. CFDI incluido. Trial 14 días con plan Obra completo, sin tarjeta.</p>
-          </section>
-
-          <section className="mb-12">
-            <h2 className="text-2xl font-semibold mb-4">La empresa</h2>
-            <p className="text-gray-300 text-lg leading-relaxed">
-              Builtek es un producto de <strong className="text-white">INGENIUM ANALYTICS, S. de R.L. de C.V.</strong>, empresa mexicana de software para la industria de la construcción. Fundada en 2026, con primer cliente en la industria ferroviaria (Frente 12).
-            </p>
           </section>
 
           <section>
