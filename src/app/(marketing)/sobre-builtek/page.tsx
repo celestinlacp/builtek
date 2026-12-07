@@ -31,6 +31,19 @@ export default function SobreBuiltek() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
       />
       <main className="min-h-screen bg-[#0D1729] text-white">
+        <nav className="border-b border-white/10">
+          <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="/" className="text-white font-bold text-lg tracking-tight hover:text-[#00C2FF] transition-colors">
+              Builtek
+            </a>
+            <div className="flex items-center gap-6 text-sm">
+              <a href="/" className="text-gray-400 hover:text-white transition-colors">Inicio</a>
+              <a href="/register" className="bg-[#00C2FF] text-[#0D1729] font-semibold px-4 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
+                Iniciar trial
+              </a>
+            </div>
+          </div>
+        </nav>
         <div className="max-w-3xl mx-auto px-6 py-20">
           <p className="text-[#00C2FF] text-sm font-medium uppercase tracking-widest mb-4">Sobre nosotros</p>
           <h1 className="text-4xl md:text-5xl font-bold mb-8">El OS de la construcción</h1>
