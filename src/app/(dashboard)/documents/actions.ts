@@ -708,7 +708,7 @@ export async function replaceDocument(data: {
 
   const { data: oldDoc } = await admin
     .from('documents')
-    .select('id, doc_key, version_number')
+    .select('id, doc_key, version_number, folder_id')
     .eq('id', data.old_doc_id)
     .single()
 
@@ -756,6 +756,7 @@ export async function replaceDocument(data: {
     file_url:         data.storage_key,
     file_type:        data.file_type,
     file_size:        data.file_size,
+    folder_id:        oldDoc.folder_id ?? null,
     version:          newVersionNumber,
     doc_key:          docKey,
     version_number:   newVersionNumber,
@@ -921,26 +922,43 @@ export async function ensureSpecialtyFolders(
     doc_type: string | null
     specialty: { code: string; name: string }[] | null
   }
+  // Codes that identify document/drawing type — never a specialty/discipline
+  const DOC_TYPE_CODES = new Set([
+    'PLA','MEM','ESP','INF','PRO','OFI','MIN','ACT','PRE','PRG','CON','TAR', // TIPO_DOC
+    'PLT','COR','ALZ','PER','DET','ISO','DIA','CUA','GEN',                   // TIPO_PLANO
+  ])
+
   function specCodeSmart(docKey: string | null, docType: string | null): string | null {
     if (!docKey) return null
     const parts = docKey.split('-')
-    // If doc_type is known, find it in key and return the next segment
+    // If doc_type is known, find it in key and return the next segment (skipping doc type codes)
     if (docType) {
       const idx = parts.lastIndexOf(docType)
-      if (idx >= 0 && idx + 1 < parts.length) return parts[idx + 1]
+      if (idx >= 0 && idx + 1 < parts.length) {
+        const candidate = parts[idx + 1]
+        if (!DOC_TYPE_CODES.has(candidate)) return candidate
+      }
     }
-    // Fallback: if parts[3] is a known specialty use it, otherwise try parts[4]
+    // Fallback: parse by position (TRONCAL-ID-NUM-TIPO_DOC-ESPECIALIDAD-TIPO_PLANO)
     const p3 = parts[3] ?? null
     const p4 = parts[4] ?? null
-    if (p3 && nameMap[p3]) return p3
-    if (p4 && nameMap[p4]) return p4
-    return p3
+    if (p3 && nameMap[p3]) return p3           // p3 is a known specialty
+    if (p4 && nameMap[p4]) return p4           // p4 is a known specialty
+    // p3 is a doc type code (CUA, PLA, etc.) — the specialty must be p4
+    if (p3 && DOC_TYPE_CODES.has(p3)) {
+      if (p4 && !DOC_TYPE_CODES.has(p4)) return p4  // p4 is the specialty (e.g. AARQ, ILU)
+      return null
+    }
+    // p3 is not a doc type — use it as specialty
+    if (p3) return p3
+    return null
   }
   function getCode(doc: RawDoc): string | null {
     const explicit = (doc.specialty_code ?? '').trim()
-    if (explicit) return explicit
+    // Skip explicit codes that are actually doc/drawing type codes, not specialties
+    if (explicit && !DOC_TYPE_CODES.has(explicit)) return explicit
     const joinCode = Array.isArray(doc.specialty) ? doc.specialty[0]?.code : (doc.specialty as any)?.code
-    if (joinCode) return joinCode
+    if (joinCode && !DOC_TYPE_CODES.has(joinCode)) return joinCode
     return specCodeSmart(doc.doc_key, doc.doc_type)
   }
   function getFolderName(doc: RawDoc, code: string): string {
@@ -956,6 +974,39 @@ export async function ensureSpecialtyFolders(
     .eq('project_id', projectId)
 
   const folderByCode: Record<string, string> = {}  // specialty_code → folder id
+
+  // Cleanup: remove folders whose specialty_code is a doc/drawing type code (PLA, CUA, DET, etc.)
+  // Move their documents back to unassigned so they get re-evaluated correctly
+  const DOC_TYPE_CODES_CLEANUP = new Set([
+    'PLA','MEM','ESP','INF','PRO','OFI','MIN','ACT','PRE','PRG','CON','TAR',
+    'PLT','COR','ALZ','PER','DET','ISO','DIA','CUA','GEN',
+  ])
+  for (const f of (existingFolders ?? [])) {
+    if (!f.specialty_code) continue
+    if (!DOC_TYPE_CODES_CLEANUP.has(f.specialty_code)) continue
+    // Move docs inside this bad folder back to unassigned
+    await admin.from('documents').update({ folder_id: null }).eq('folder_id', f.id)
+    // Delete the bad folder
+    await admin.from('document_folders').delete().eq('id', f.id)
+  }
+
+  // Detect and merge duplicate folders with same specialty_code
+  const foldersGroupedByCode: Record<string, { id: string; name: string; specialty_code: string }[]> = {}
+  for (const f of (existingFolders ?? [])) {
+    if (!f.specialty_code) continue
+    if (DOC_TYPE_CODES_CLEANUP.has(f.specialty_code)) continue // already removed above
+    if (!foldersGroupedByCode[f.specialty_code]) foldersGroupedByCode[f.specialty_code] = []
+    foldersGroupedByCode[f.specialty_code].push(f)
+  }
+  for (const dupes of Object.values(foldersGroupedByCode)) {
+    if (dupes.length <= 1) continue
+    const [keep, ...extras] = dupes
+    for (const extra of extras) {
+      await admin.from('documents').update({ folder_id: keep.id }).eq('folder_id', extra.id)
+      await admin.from('document_folders').delete().eq('id', extra.id)
+    }
+  }
+
   // Auto-fix folders whose name === specialty_code (created before catalog was connected)
   for (const f of (existingFolders ?? [])) {
     if (!f.specialty_code) continue
@@ -966,10 +1017,12 @@ export async function ensureSpecialtyFolders(
     }
   }
 
-  // 3. Determine which specialty codes need folders (and best available name)
+  // 3. Determine which specialty codes need folders — only from docs WITHOUT a folder yet
+  // This prevents creating empty folders for specialties already fully organized
   const neededCodes = new Map<string, string>()  // code → folder name
 
   for (const doc of (docs as RawDoc[])) {
+    if (doc.folder_id !== null) continue  // already placed — no need to create a folder for it
     const code = getCode(doc)
     if (!code) continue
     if (!neededCodes.has(code)) {

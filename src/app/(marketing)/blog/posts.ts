@@ -243,7 +243,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -473,7 +473,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -632,7 +632,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -819,7 +819,7 @@ export const POSTS: Post[] = [
         </p>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
           <a href="/register" class="inline-flex items-center gap-2 bg-[#00C2FF] text-[#0D1729] px-6 py-3 rounded-xl font-bold text-sm hover:bg-white transition-colors">Crear cuenta gratis →</a>
-          <a href="mailto:hola@menvio.app" class="inline-flex items-center gap-2 border border-white/20 text-white/60 hover:text-white hover:border-white/40 px-6 py-3 rounded-xl text-sm font-normal transition-colors">Solicitar demo</a>
+          <a href="/contact" class="inline-flex items-center gap-2 border border-white/20 text-white/60 hover:text-white hover:border-white/40 px-6 py-3 rounded-xl text-sm font-normal transition-colors">Contáctanos</a>
         </div>
       </div>
     </div>
@@ -1469,7 +1469,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -1668,7 +1668,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -1868,7 +1868,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -2075,7 +2075,7 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>
@@ -2263,7 +2263,253 @@ export const POSTS: Post[] = [
       </div>
       <p class="text-slate-400 text-xs text-center mt-8">
         Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
-        ¿Tienes preguntas? Escríbenos a hola@menvio.app
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
+      </p>
+    </div>
+  </article>
+  <div class="border-t border-slate-200 py-8 px-6">
+    <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400 font-light">
+      <span>© 2026 Builtek · INGENIUM ANALYTICS, S. de R.L. de C.V.</span>
+      <div class="flex items-center gap-4">
+        <a href="/" class="hover:text-slate-600 transition-colors">Inicio</a>
+        <a href="/blog" class="hover:text-slate-600 transition-colors">Blog</a>
+        <a href="/#precios" class="hover:text-slate-600 transition-colors">Precios</a>
+        <a href="/privacy" class="hover:text-slate-600 transition-colors">Privacidad</a>
+      </div>
+    </div>
+  </div>
+</div>`,
+  },
+  {
+    slug: 'builtek-drive-vs-google-drive-dropbox',
+    category: 'Control documental',
+    title: 'Por qué Builtek Drive no es un Google Drive ni un Dropbox para tu obra',
+    excerpt: 'Guardar archivos no es lo mismo que controlar documentos. La diferencia que separa a una constructora organizada de una que construye con planos vencidos.',
+    readTime: '5 min',
+    date: 'Nov 2026',
+    metadata: {
+      title: 'Builtek Drive vs Google Drive y Dropbox — Control documental para obra | Builtek',
+      description: 'Google Drive y Dropbox guardan archivos. Builtek Drive controla documentos: bitácora por archivo, versiones, flujos de aprobación y permisos por proyecto. Hecho para constructoras en México.',
+      keywords: 'control documental construcción, alternativa google drive para obra, gestión de planos constructora, trazabilidad documental obra México, builtek drive',
+    },
+    faqs: [
+      {
+        question: '¿Cuál es la diferencia entre Google Drive y un sistema de control documental?',
+        answer: 'Google Drive es una herramienta de almacenamiento general. Un sistema de control documental como Builtek Drive agrega metadatos por archivo (versión, estado, responsable), registra quién hizo qué y cuándo (bitácora), gestiona flujos de aprobación y permite permisos granulares por proyecto o carpeta. La diferencia clave: en Drive puedes tener dos archivos con el mismo nombre sin saber cuál es el vigente. En Builtek Drive, cada documento tiene un estado oficial.',
+      },
+      {
+        question: '¿Puedo compartir documentos con clientes o supervisores sin que tengan cuenta en Builtek?',
+        answer: 'Sí. Builtek Drive permite generar links públicos o códigos QR para carpetas y documentos específicos. El externo ve exactamente lo que tú decides compartir — sin crear cuenta, sin instalar nada. Ideal para entregas a supervisión, presentaciones a cliente o acceso de subcontratistas a planos de su especialidad.',
+      },
+      {
+        question: '¿Qué es la bitácora documental y para qué sirve en construcción?',
+        answer: 'La bitácora documental registra automáticamente cada acción sobre un archivo: quién lo subió, quién lo descargó, quién lo editó, quién lo aprobó y en qué fecha. En proyectos con clientes como CFE, SEDENA o SCT, esta trazabilidad es un requisito contractual. También es invaluable cuando hay disputas sobre si una especificación fue notificada o no.',
+      },
+    ],
+    htmlContent: `<div class="min-h-screen bg-[#fafaf8]">
+  <div class="bg-[#0D1729] text-white">
+    <div class="max-w-4xl mx-auto px-6 py-6 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2">
+        <div class="w-7 h-7 bg-[#00C2FF] rounded-lg flex items-center justify-center">
+          <span class="text-[#0D1729] text-xs font-bold">B</span>
+        </div>
+        <span class="text-white font-bold text-lg tracking-tight">Builtek</span>
+      </a>
+      <a href="/blog" class="text-white/50 hover:text-white text-sm transition-colors">← Blog</a>
+    </div>
+    <div class="max-w-4xl mx-auto px-6 pb-16 pt-8">
+      <div class="inline-flex items-center gap-2 bg-purple-400/15 border border-purple-400/25 rounded-full px-3 py-1 mb-6">
+        <span class="text-purple-300 text-xs font-semibold uppercase tracking-wide">Builtek Blog · Control documental</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-bold leading-tight mb-4">
+        Por qué Builtek Drive no es<br>
+        <span class="text-[#00C2FF]">un Google Drive ni un Dropbox</span>
+      </h1>
+      <p class="text-white/50 text-lg leading-relaxed max-w-2xl font-light">
+        Guardar archivos no es lo mismo que controlar documentos. La diferencia que separa a una constructora organizada de una que construye con planos vencidos.
+      </p>
+      <div class="flex items-center gap-4 mt-6 text-white/30 text-sm font-light">
+        <span>Builtek · Nov 2026</span>
+        <span>·</span>
+        <span>5 min de lectura</span>
+      </div>
+    </div>
+  </div>
+  <article class="max-w-3xl mx-auto px-6 py-14">
+    <div class="bg-[#1A2744] text-white rounded-2xl p-8 mb-12">
+      <p class="text-lg leading-relaxed font-light">
+        El arquitecto manda la revisión 3 del plano estructural por WhatsApp. El residente la guarda en Drive en la misma carpeta donde ya están la revisión 1 y la revisión 2. Tres semanas después, el maestro de obra construye con la revisión 1.
+      </p>
+      <p class="text-white/50 text-base leading-relaxed font-light mt-4">
+        Nadie cometió un error intencionalmente. El sistema simplemente no estaba diseñado para obra.
+      </p>
+    </div>
+    <div class="prose prose-slate max-w-none">
+      <p class="text-slate-600 leading-relaxed mb-8">
+        Google Drive y Dropbox son herramientas excelentes para lo que fueron diseñadas: guardar y compartir archivos entre personas. Pero la gestión documental de una obra civil tiene requisitos que ninguna de las dos cubre por diseño.
+      </p>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">El problema de fondo: almacenar ≠ controlar</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        En Google Drive puedes tener tres archivos llamados <code class="bg-slate-100 px-1.5 py-0.5 rounded text-sm">Plano_Cimentacion.pdf</code> en la misma carpeta. El sistema no sabe cuál es el vigente. Tú tampoco, a menos que abras los tres y compares fechas de modificación.
+      </p>
+      <p class="text-slate-600 leading-relaxed mb-8">
+        El control documental no es sobre dónde están los archivos — es sobre qué estado tiene cada uno, quién lo autorizó, cuándo fue revisado y quién tiene permitido acceder a él. Eso no existe en un almacenamiento genérico.
+      </p>
+
+      <div class="overflow-x-auto mb-10">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-[#1A2744] text-white">
+              <th class="text-left px-4 py-3 font-semibold rounded-tl-xl">Capacidad</th>
+              <th class="text-center px-4 py-3 font-semibold">Google Drive / Dropbox</th>
+              <th class="text-center px-4 py-3 font-semibold rounded-tr-xl">Builtek Drive</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bg-white">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Guardar archivos</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓</td>
+            </tr>
+            <tr class="bg-slate-50">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Versión vigente marcada oficialmente</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-slate-300 font-semibold">✗</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓</td>
+            </tr>
+            <tr class="bg-white">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Bitácora: quién subió, descargó o eliminó</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-slate-300 font-semibold">✗</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓</td>
+            </tr>
+            <tr class="bg-slate-50">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Estado del documento (en revisión / aprobado)</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-slate-300 font-semibold">✗</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓</td>
+            </tr>
+            <tr class="bg-white">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Permisos por proyecto, carpeta o documento</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-slate-400 text-sm">Básico</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓ Granular</td>
+            </tr>
+            <tr class="bg-slate-50">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Compartir con externos sin cuenta</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-slate-400 text-sm">Link genérico</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓ Link + QR</td>
+            </tr>
+            <tr class="bg-white">
+              <td class="px-4 py-3 text-slate-600 border-b border-slate-100">Integrado con tareas, oficios y AI</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-slate-300 font-semibold">✗</td>
+              <td class="px-4 py-3 text-center border-b border-slate-100 text-green-600 font-semibold">✓</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">1. La bitácora documental: saber quién hizo qué</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        Cada archivo en Builtek Drive tiene un registro inmutable de cada acción: quién lo subió, quién lo descargó, quién lo editó, quién lo eliminó y exactamente cuándo. No es un log técnico oculto — es información visible para los administradores del proyecto.
+      </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-8">
+        <p class="text-amber-800 text-sm font-semibold mb-1">Por qué esto importa en obra</p>
+        <p class="text-amber-700 text-sm leading-relaxed">
+          En proyectos con clientes institucionales como CFE, SEDENA o SCT, la trazabilidad documental es un requisito contractual. Si hay una disputa sobre si una especificación fue notificada o si un plano fue entregado antes de la fecha de corte, la bitácora es tu evidencia. Un "está en Drive" no es suficiente.
+        </p>
+      </div>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">2. Versiones sin caos: siempre se sabe cuál es la vigente</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        Cuando llega una revisión nueva de un plano, Builtek Drive no sobreescribe el anterior — lo archiva como versión histórica y marca el nuevo como vigente. El equipo en campo siempre accede a la versión oficial, no a lo que llegó por WhatsApp ni a lo que alguien guardó en su celular.
+      </p>
+      <p class="text-slate-600 leading-relaxed mb-8">
+        Las versiones anteriores siguen accesibles para auditoría. Nunca se borra el historial.
+      </p>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">3. Flujos de aprobación: los documentos tienen estados</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        Un plano no es simplemente un archivo — es un documento con un estado: <strong>en revisión</strong>, <strong>aprobado</strong>, <strong>aprobado con comentarios</strong>, <strong>rechazado</strong> o <strong>supersedido</strong>. Este estado determina si el equipo puede usar ese documento para construir.
+      </p>
+      <p class="text-slate-600 leading-relaxed mb-8">
+        En Google Drive, ese estado vive en el nombre del archivo (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-sm">Plano_APROBADO_final_v2.pdf</code>). En Builtek Drive, es un campo del sistema — auditable, con fecha y con el nombre del aprobador.
+      </p>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">4. Permisos granulares: no todo el mundo ve todo</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        En Dropbox o Drive, los permisos son básicos: puedes ver, puedes editar, puedes comentar. En una obra con múltiples especialidades, subcontratistas y etapas, necesitas más control:
+      </p>
+      <ul class="space-y-3 mb-8">
+        <li class="flex items-start gap-3 text-slate-600">
+          <span class="mt-1 w-2 h-2 rounded-full bg-[#00C2FF] flex-shrink-0"></span>
+          <span class="leading-relaxed">El subcontratista de estructuras solo ve los planos de su especialidad — no los de instalaciones</span>
+        </li>
+        <li class="flex items-start gap-3 text-slate-600">
+          <span class="mt-1 w-2 h-2 rounded-full bg-[#00C2FF] flex-shrink-0"></span>
+          <span class="leading-relaxed">La supervisión externa puede ver pero no descargar documentos confidenciales</span>
+        </li>
+        <li class="flex items-start gap-3 text-slate-600">
+          <span class="mt-1 w-2 h-2 rounded-full bg-[#00C2FF] flex-shrink-0"></span>
+          <span class="leading-relaxed">El cliente recibe un link público con la carpeta de entregables de ese mes — sin acceso al resto del proyecto</span>
+        </li>
+      </ul>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">5. Compartir sin crear cuentas</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        Uno de los puntos de fricción más comunes en obra: necesitas que el supervisor externo, el cliente o el subcontratista vean un documento. Con Google Drive, tienes que pedirle su cuenta de Gmail. Con Builtek Drive, generas un link o un QR — el externo abre el navegador, ve exactamente lo que decidiste compartir, y listo.
+      </p>
+      <p class="text-slate-600 leading-relaxed mb-8">
+        Ese link puede tener fecha de expiración, puede ser de solo lectura y registra en la bitácora cuándo fue accedido. Control total, cero fricción para el externo.
+      </p>
+
+      <h2 class="text-2xl font-bold text-[#1A2744] mb-4">6. Integrado con el resto de tu obra</h2>
+      <p class="text-slate-600 leading-relaxed mb-4">
+        La diferencia más importante: Builtek Drive no es una herramienta separada que luego tratas de conectar con tu software de gestión. Vive dentro de Builtek, junto con las tareas del equipo, el módulo de oficios y el agente AI Kota.
+      </p>
+      <p class="text-slate-600 leading-relaxed mb-4">Eso significa que puedes:</p>
+      <ul class="space-y-3 mb-8">
+        <li class="flex items-start gap-3 text-slate-600">
+          <span class="mt-1 w-2 h-2 rounded-full bg-purple-500 flex-shrink-0 mt-1"></span>
+          <span class="leading-relaxed">Adjuntar planos directamente a una tarea y que el responsable los vea al abrirla</span>
+        </li>
+        <li class="flex items-start gap-3 text-slate-600">
+          <span class="mt-1 w-2 h-2 rounded-full bg-purple-500 flex-shrink-0 mt-1"></span>
+          <span class="leading-relaxed">Referenciar documentos en un oficio sin copiar archivos entre carpetas</span>
+        </li>
+        <li class="flex items-start gap-3 text-slate-600">
+          <span class="mt-1 w-2 h-2 rounded-full bg-purple-500 flex-shrink-0 mt-1"></span>
+          <span class="leading-relaxed">Preguntarle a Kota "¿cuál es la especificación de acero para la cimentación del Tramo 4?" y que responda citando el plano con número de página</span>
+        </li>
+      </ul>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-7 mb-10">
+        <p class="text-[#1A2744] font-bold text-lg mb-2">En resumen</p>
+        <p class="text-slate-600 leading-relaxed">
+          Google Drive y Dropbox hacen bien su trabajo: guardar y sincronizar archivos. Si tu equipo tiene 5 personas y maneja documentos simples, son suficientes.
+        </p>
+        <p class="text-slate-600 leading-relaxed mt-3">
+          Pero si llevas una obra con múltiples frentes, múltiples especialidades, subcontratistas externos y un cliente institucional que va a pedirte la bitácora documental en la auditoría — necesitas un sistema que no solo guarde archivos, sino que sepa qué estado tiene cada uno, quién lo vio y cuándo fue aprobado.
+        </p>
+        <p class="text-slate-600 leading-relaxed mt-3 font-semibold">
+          Eso es lo que hace Builtek Drive.
+        </p>
+      </div>
+
+      <div class="bg-gradient-to-br from-[#0D1729] to-[#1A2744] rounded-2xl p-8 text-center">
+        <h3 class="text-white text-2xl font-bold mb-3">Ve cómo funciona el control documental en la práctica</h3>
+        <p class="text-white/50 text-sm leading-relaxed mb-6 max-w-md mx-auto font-light">
+          Demo de 20 minutos con datos reales de un proyecto activo en México. Bitácora, versiones, permisos y agente AI — todo integrado.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <a href="/demo" class="inline-flex items-center gap-2 bg-[#00C2FF] text-[#0D1729] px-6 py-3 rounded-xl font-bold text-sm hover:bg-white transition-colors">
+            Solicitar demo gratuita →
+          </a>
+          <a href="/register" class="inline-flex items-center gap-2 border border-white/20 text-white/60 hover:text-white hover:border-white/40 px-6 py-3 rounded-xl text-sm font-normal transition-colors">
+            Crear cuenta gratis
+          </a>
+        </div>
+      </div>
+      <p class="text-slate-400 text-xs text-center mt-8">
+        Builtek es desarrollado por Ingenium Analytics, empresa mexicana con sede en Querétaro.<br>
+        <a href="/contact" style="color:#00C2FF;text-decoration:none;">¿Tienes preguntas? Contáctanos →</a>
       </p>
     </div>
   </article>

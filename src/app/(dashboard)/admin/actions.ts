@@ -1005,11 +1005,37 @@ export async function deleteStructureType(id: string) {
   return { success: true }
 }
 
-export async function upsertProjectShare(projectId: string) {
+export async function getWorkspaceShare(workspaceId: string) {
+  const admin = getAdminClient()
+  const { data } = await admin
+    .from('workspace_shares')
+    .select('token, expires_at, created_at')
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  return data as { token: string; expires_at: string; created_at: string } | null
+}
+
+export async function upsertWorkspaceShare(workspaceId: string, durationDays = 3650) {
+  const { userId } = await getWorkspaceId()
+  const admin      = getAdminClient()
+  const token      = crypto.randomUUID().replace(/-/g, "")
+  const expiresAt  = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString()
+  const { error }  = await admin
+    .from('workspace_shares')
+    .upsert(
+      { workspace_id: workspaceId, token, expires_at: expiresAt, created_by: userId },
+      { onConflict: 'workspace_id' }
+    )
+  if (error) return { error: error.message }
+  logActivity({ workspace_id: workspaceId, user_id: userId ?? null, action: 'share_workspace_created', entity_type: 'workspace', entity_id: workspaceId, entity_name: null })
+  return { token, expiresAt }
+}
+
+export async function upsertProjectShare(projectId: string, durationDays = 3650) {
   const { userId, workspaceId } = await getWorkspaceId()
   const admin = getAdminClient()
   const token     = crypto.randomUUID().replace(/-/g, '')
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+  const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString()
   const { error } = await admin
     .from('project_shares')
     .upsert({ project_id: projectId, token, expires_at: expiresAt, created_by: userId }, { onConflict: 'project_id' })

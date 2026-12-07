@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Link2, Copy, Check, RefreshCw, Loader2, Clock, AlertTriangle } from 'lucide-react'
+import { X, Link2, Copy, Check, RefreshCw, Loader2, Clock, AlertTriangle, Infinity } from 'lucide-react'
 import { getProjectShare, upsertProjectShare } from './actions'
 
 interface ShareData {
@@ -10,20 +10,37 @@ interface ShareData {
   created_at: string
 }
 
+const DURATION_OPTIONS = [
+  { label: '24 horas',       days: 1    },
+  { label: '7 días',         days: 7    },
+  { label: '30 días',        days: 30   },
+  { label: '1 año',          days: 365  },
+  { label: 'Sin expiración', days: 3650 },
+] as const
+
+const PERMANENT_THRESHOLD_DAYS = 1000 // si expira en más de esto, mostrar "Acceso permanente"
+
 export function ShareProjectModal({
   projectId,
   projectName,
+  isOwner = false,
   onClose,
 }: {
   projectId: string
   projectName: string
+  isOwner?: boolean
   onClose: () => void
 }) {
-  const [share, setShare]         = useState<ShareData | null>(null)
-  const [loading, setLoading]     = useState(true)
+  const [share, setShare]           = useState<ShareData | null>(null)
+  const [loading, setLoading]       = useState(true)
   const [generating, setGenerating] = useState(false)
-  const [copied, setCopied]       = useState(false)
-  const [error, setError]         = useState<string | null>(null)
+  const [copied, setCopied]         = useState(false)
+  const [error, setError]           = useState<string | null>(null)
+  const [duration, setDuration]     = useState<number>(isOwner ? 3650 : 30)
+
+  const visibleDurations = isOwner
+    ? DURATION_OPTIONS
+    : DURATION_OPTIONS.filter(o => o.days < 3650)
 
   const baseUrl = typeof window !== 'undefined'
     ? window.location.origin
@@ -39,11 +56,14 @@ export function ShareProjectModal({
   const shareUrl  = share ? `${baseUrl}/share/${share.token}` : null
   const expiresAt = share ? new Date(share.expires_at) : null
   const isExpired = expiresAt ? expiresAt < new Date() : false
+  const isPermanent = expiresAt
+    ? (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24) > PERMANENT_THRESHOLD_DAYS
+    : false
 
   async function handleGenerate() {
     setGenerating(true)
     setError(null)
-    const result = await upsertProjectShare(projectId)
+    const result = await upsertProjectShare(projectId, duration)
     setGenerating(false)
     if ('error' in result) {
       setError(result.error ?? null)
@@ -116,8 +136,37 @@ export function ShareProjectModal({
 
                 {/* Expiración */}
                 <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <Clock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                  <span>Expira el <strong className="text-slate-700">{formatDate(expiresAt!)}</strong></span>
+                  {isPermanent ? (
+                    <>
+                      <Infinity className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
+                      <span className="text-green-700 font-semibold">Acceso permanente</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                      <span>Expira el <strong className="text-slate-700">{formatDate(expiresAt!)}</strong></span>
+                    </>
+                  )}
+                </div>
+
+                {/* Selector duración para regenerar */}
+                <div>
+                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Duración al regenerar</p>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {visibleDurations.map(opt => (
+                      <button
+                        key={opt.days}
+                        onClick={() => setDuration(opt.days)}
+                        className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          duration === opt.days
+                            ? 'bg-[#1A2744] text-white border-[#1A2744]'
+                            : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Regenerar */}
@@ -148,12 +197,32 @@ export function ShareProjectModal({
                   </div>
                 )}
 
+                {/* Selector duración */}
+                <div>
+                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Duración del link</p>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {visibleDurations.map(opt => (
+                      <button
+                        key={opt.days}
+                        onClick={() => setDuration(opt.days)}
+                        className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          duration === opt.days
+                            ? 'bg-[#1A2744] text-white border-[#1A2744]'
+                            : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <button onClick={handleGenerate} disabled={generating}
                   className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#1A2744] text-white text-sm font-bold hover:bg-[#243660] transition-colors disabled:opacity-50">
                   {generating
                     ? <Loader2 className="w-4 h-4 animate-spin" />
                     : <Link2 className="w-4 h-4" />}
-                  Generar link (válido 24h)
+                  Generar link
                 </button>
               </>
             )}

@@ -23,7 +23,7 @@ export const COMPETITORS: Competitor[] = [
     targetMarket: 'Empresas enterprise en EE.UU. y Europa.',
     builtekPitch: 'Builtek te da el 80% de las funciones de Procore al 5% del costo, en español, con precios en MXN y CFDI incluido.',
     table: [
-      { feature: 'Precio de entrada', builtek: '$1,890 MXN/mes', competitor: '$35,000+ USD/año' },
+      { feature: 'Precio de entrada', builtek: '$2,190 MXN/mes', competitor: '$35,000+ USD/año' },
       { feature: 'Idioma', builtek: 'Español nativo', competitor: 'Inglés (español limitado)' },
       { feature: 'Facturación CFDI', builtek: 'Incluida en todos los planes', competitor: 'No disponible' },
       { feature: 'Agente AI para planos', builtek: 'Kota — extrae cuantificación automáticamente', competitor: 'No disponible' },
@@ -41,7 +41,7 @@ export const COMPETITORS: Competitor[] = [
     builtekPitch: 'Builtek no te cobra por usuario — pagas por empresa. Y tienes AI para planos y WhatsApp que Autodesk Build no ofrece.',
     table: [
       { feature: 'Modelo de precio', builtek: 'Por empresa (flat fee)', competitor: 'Por usuario ($75 USD/usuario/mes)' },
-      { feature: 'Precio para 5 usuarios', builtek: '$1,890 MXN/mes (~$102 USD)', competitor: '$375 USD/mes' },
+      { feature: 'Precio para 5 usuarios', builtek: '$2,190 MXN/mes (~$118 USD)', competitor: '$375 USD/mes' },
       { feature: 'Agente AI para planos', builtek: 'Kota — extrae cuantificación', competitor: 'No disponible' },
       { feature: 'WhatsApp integrado', builtek: 'Desde plan Obra', competitor: 'No disponible' },
       { feature: 'Facturación CFDI', builtek: 'Incluida', competitor: 'No disponible' },
@@ -59,7 +59,7 @@ export const COMPETITORS: Competitor[] = [
     table: [
       { feature: 'Agente AI para planos', builtek: 'Kota — extrae cuantificación', competitor: 'No disponible' },
       { feature: 'WhatsApp integrado', builtek: 'Desde plan Obra', competitor: 'No disponible' },
-      { feature: 'Precio de entrada', builtek: '$1,890 MXN/mes', competitor: '$39 USD/usuario/mes' },
+      { feature: 'Precio de entrada', builtek: '$2,190 MXN/mes', competitor: '$39 USD/usuario/mes' },
       { feature: 'Facturación CFDI', builtek: 'Incluida', competitor: 'No disponible' },
       { feature: 'Control documental', builtek: 'Versiones, flujo de aprobación, R2', competitor: 'Básico' },
       { feature: 'Módulo de Oficios', builtek: 'Disponible en Pro', competitor: 'No disponible' },
@@ -76,7 +76,7 @@ export const COMPETITORS: Competitor[] = [
     table: [
       { feature: 'Agente AI para planos', builtek: 'Kota — extrae cuantificación automáticamente', competitor: 'No disponible' },
       { feature: 'WhatsApp integrado', builtek: 'Desde plan Obra', competitor: 'No disponible' },
-      { feature: 'Precio de entrada', builtek: '$1,890 MXN/mes', competitor: '~$4,500 MXN/mes' },
+      { feature: 'Precio de entrada', builtek: '$2,190 MXN/mes', competitor: '~$4,500 MXN/mes' },
       { feature: 'Drive compartido', builtek: 'Incluido con links públicos y QR', competitor: 'Limitado' },
       { feature: 'Control documental', builtek: 'Versiones, flujo de aprobación', competitor: 'Básico' },
       { feature: 'Trial', builtek: '14 días gratis, sin tarjeta', competitor: 'Demo con ventas' },

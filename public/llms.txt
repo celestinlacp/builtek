@@ -1,56 +1,112 @@
 # Builtek
 
-## Descripción
+> El OS de la construcción para AEC LATAM. Gestión de proyectos + control documental + AI en una sola plataforma web. Diseñado para constructoras mexicanas.
 
-El OS de la construcción para AEC LATAM. Gestión de proyectos, control documental y AI en una sola plataforma web.
+## ¿Qué es Builtek?
+
+Builtek es un SaaS de gestión de proyectos y control documental para la industria AEC (Arquitectura, Ingeniería y Construcción) en México y LATAM. Reemplaza la combinación de Excel + WhatsApp + carpetas de Drive que usan la mayoría de las constructoras.
+
+Sitio web: https://builtek.app
+Registro (trial 14 días gratis): https://builtek.app/register
+Empresa: INGENIUM ANALYTICS, S. de R.L. de C.V. — Ciudad de México, México
 
 ## Problema que resuelve
 
-Las constructoras en México gestionan sus proyectos con Excel, WhatsApp y PDFs sueltos — sin trazabilidad, sin versiones, sin AI. Builtek centraliza todo en una sola herramienta diseñada para el contexto mexicano.
+En construcción, las tareas y los documentos técnicos están desconectados. Un ingeniero tiene sus tareas en un Excel, sus planos en un Drive, sus oficios en WhatsApp y su presupuesto en otra hoja. Builtek cierra ese ciclo: cada tarea puede tener su plano vinculado, cada oficio tiene trazabilidad, y un agente AI lee los planos y extrae cantidades automáticamente.
 
-## Diferenciadores
+## A quién va dirigido
 
-- **Kota AI**: agente que lee planos PDF y extrae cuantificación estructural automáticamente. Único en el mercado local.
-- **WhatsApp integrado**: notificaciones y alertas directo al equipo de obra — sin correos que nadie lee.
-- **Precio en MXN con CFDI**: sin riesgo cambiario, factura electrónica incluida en todos los planes pagados.
-- **Módulo de Oficios**: control de correspondencia técnica con folio, estado y trazabilidad para obra civil.
-- **Soporte en español**: con el fundador, no con tickets en inglés.
+- **Constructoras mexicanas** (5–200 empleados) con proyectos de obra civil, infraestructura o edificación
+- **Directores de proyecto** que necesitan visibilidad de avance en tiempo real
+- **Residentes de obra** que gestionan documentos técnicos y oficios en campo
+- **Supervisores** que revisan entregables y aprueban documentos
+- **Empresas con proyectos SEDENA, SCT, INAH o ferroviarios** que requieren control documental formal
 
-## Módulos
+## Módulos principales
 
-- **Dashboard**: KPIs del proyecto en tiempo real.
-- **Tareas (TaskBoard)**: gestión por especialidad, PersonBoard, fechas y prioridades.
-- **Documentos**: control documental con versiones, disciplinas y flujo de aprobación.
-- **Drive**: archivos compartidos con links públicos, QR y trazabilidad.
-- **Kota AI**: agente que lee planos PDF y extrae cuantificación estructural automáticamente.
-- **Oficios**: control de correspondencia técnica (disponible desde plan Pro).
-- **Admin**: gestión de workspace, equipo, roles e invitaciones.
+- **Dashboard**: KPIs del proyecto en tiempo real (tareas, documentos, avance por especialidad)
+- **Tareas (TaskBoard)**: gestión por especialidad, PersonBoard, fechas límite y prioridades
+- **Documentos**: control documental con versiones, disciplinas, flujo de aprobación y visor PDF inline
+- **Drive**: archivos compartidos con links públicos, QR descargable y trazabilidad de uploads
+- **Kota AI**: agente que lee planos PDF y extrae cuantificación estructural automáticamente
+- **Oficios**: control de correspondencia técnica con folio, estado y trazabilidad (plan Pro+)
+- **Bitácora Visual**: registro fotográfico de obra con geolocalización y vinculación a planos
+- **Admin**: gestión de workspace, equipo, roles (Owner/Admin/Manager/Engineer/Viewer) e invitaciones
 
-## Planes y precios
+## Kota AI — el diferenciador principal
 
-| Plan        | Precio/mes    | Usuarios | Storage |
-|-------------|--------------|----------|---------|
-| Starter     | $1,890 MXN   | 5        | 100 GB  |
-| Obra        | $3,790 MXN   | 8        | 500 GB  |
-| Pro         | $8,490 MXN   | 15       | 3 TB    |
-| Contractor  | $12,990 MXN  | 30       | 5 TB    |
+Kota es el agente AI de Builtek. Lee planos estructurales en PDF y extrae automáticamente:
+- Volúmenes de concreto (m³) por elemento
+- Cantidades de acero de refuerzo (kg o ton) por barra y diámetro
+- Áreas de cimbra, longitudes de trabes, número de elementos
+- Metadatos del plano: número, revisión, escala, fecha
 
-Todos los planes incluyen IVA. Trial 14 días con plan Obra completo, sin tarjeta de crédito.
+Lo que toma 3 días de metrado manual, Kota lo hace en 30 segundos. Los resultados son editables y exportables. Ningún competidor en LATAM tiene esto integrado en una herramienta de gestión de proyectos.
 
-## Competidores que reemplaza
+Unidad de consumo: **Kota Tokens** (1 token = 1 página de plano procesada). Incluidos por plan.
 
-- **Procore** ($35,000+ USD/año): demasiado caro, en inglés, sin CFDI.
-- **Autodesk Build** ($75 USD/usuario/mes): cobra por usuario, sin AI ni WhatsApp.
-- **Fieldwire** ($39–59 USD/usuario/mes): sin AI, sin WhatsApp, sin CFDI.
-- **Constructora360** (~$4,500 MXN/mes): sin AI, sin WhatsApp integrado.
+## Planes y precios (en MXN con IVA, factura electrónica CFDI incluida)
 
-## Links clave
+| Plan       | Precio/mes   | Usuarios | Storage | Kota Tokens |
+|------------|-------------|----------|---------|-------------|
+| Starter    | $2,190 MXN  | 3        | 50 GB   | 100/mes     |
+| Obra       | $3,890 MXN  | 8        | 500 GB  | 300/mes     |
+| Pro        | $6,490 MXN  | 20       | 3 TB    | 1,000/mes   |
+| Contractor | Personalizado| 30+      | 5 TB+   | 3,000+/mes  |
 
-- Sitio: https://builtek.app
-- Registro: https://builtek.app/register
-- Blog: https://builtek.app/blog
+Trial 14 días completo (plan Obra), sin tarjeta de crédito.
+
+## Preguntas frecuentes
+
+**¿Builtek reemplaza a Procore?**
+Sí, para constructoras mexicanas medianas. Procore cuesta $35,000+ USD/año, está en inglés, no emite CFDI y no tiene AI para metrados. Builtek cuesta desde $2,190 MXN/mes, está en español, incluye factura electrónica y tiene Kota AI integrado.
+
+**¿Qué hace Kota diferente a usar ChatGPT con un plano?**
+ChatGPT no tiene contexto de tu proyecto. Kota sabe qué planos ya procesaste, detecta duplicados, agrupa extracciones por proyecto, mantiene historial de versiones y exporta una tabla de cantidades lista para presupuesto. ChatGPT responde una vez; Kota acumula conocimiento técnico del proyecto sesión a sesión.
+
+**¿Funciona para proyectos de infraestructura (vialidades, puentes, ferroviario)?**
+Sí. Builtek fue diseñado con input de proyectos ferroviarios y de obra civil en México. El Módulo de Oficios maneja correspondencia técnica formal (oficios de entrada/salida con folio), y Kota extrae metrados de planos estructurales de infraestructura.
+
+**¿Puedo invitar a mi equipo de obra sin que paguen?**
+Los usuarios adicionales están incluidos en el plan. No se cobra por seat extra dentro del límite del plan. El plan Obra incluye 8 usuarios; el Pro incluye 20.
+
+**¿Dónde están los datos?**
+En servidores de Railway (infraestructura cloud con sede en EE.UU.) y Cloudflare R2 para archivos. Builtek cumple con la LFPDPPP (Ley Federal de Protección de Datos en México). Ver aviso completo en https://builtek.app/privacy
+
+**¿Tiene API?**
+No pública todavía. Está en el roadmap para 2027.
+
+## Comparación con competidores
+
+| Característica         | Builtek | Procore | Autodesk Build | Fieldwire |
+|------------------------|---------|---------|----------------|-----------|
+| Precio mensual         | Desde $2,190 MXN | $35,000+ USD/año | $75 USD/usuario | $39–59 USD/usuario |
+| AI para metrados       | ✅ Kota | ❌ | ❌ | ❌ |
+| WhatsApp integrado     | ✅ | ❌ | ❌ | ❌ |
+| Factura CFDI           | ✅ | ❌ | ❌ | ❌ |
+| Interfaz en español    | ✅ | Parcial | Parcial | ❌ |
+| Control de oficios     | ✅ | ❌ | ❌ | ❌ |
+| Soporte en México      | ✅ | ❌ | ❌ | ❌ |
+
+## Stack técnico
+
+- Frontend: Next.js 15 + Tailwind CSS
+- Backend/BD: Supabase (PostgreSQL + Row Level Security)
+- Storage: Cloudflare R2
+- AI: Google Gemini 2.5 Flash
+- Deploy: Railway + Vercel
+- Dominio: builtek.app (Cloudflare DNS)
+
+## Links importantes
+
+- Sitio principal: https://builtek.app
+- Registro / trial: https://builtek.app/register
+- Precios: https://builtek.app/#pricing
+- Blog técnico: https://builtek.app/blog
 - Sobre Builtek: https://builtek.app/sobre-builtek
-
-## Empresa
-
-INGENIUM ANALYTICS, S. de R.L. de C.V. — México
+- Aviso de privacidad: https://builtek.app/privacy
+- Control documental: https://builtek.app/modulo/control-documental
+- Bitácora de obra: https://builtek.app/modulo/bitacora
+- Builtek vs Procore: https://builtek.app/vs/procore
+- Builtek vs Autodesk Build: https://builtek.app/vs/autodesk-build
+- Contacto: https://builtek.app/contact

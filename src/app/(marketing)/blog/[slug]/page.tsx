@@ -18,12 +18,14 @@ export async function generateMetadata({
     title: post.metadata.title,
     description: post.metadata.description,
     keywords: post.metadata.keywords,
+    alternates: {
+      canonical: `https://builtek.app/blog/${slug}`,
+    },
     openGraph: {
       title: post.metadata.title,
       description: post.metadata.description,
       locale: 'es_MX',
       type: 'article',
-      publishedTime: post.date,
     },
   }
 }

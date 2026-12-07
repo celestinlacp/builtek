@@ -3,5 +3,6 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 Disallow: /super-admin/
+Disallow: /icon
 
 Sitemap: https://builtek.app/sitemap.xml

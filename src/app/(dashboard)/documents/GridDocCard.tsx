@@ -1,6 +1,6 @@
 'use client'
 
-import { Folder, Eye, Pencil } from 'lucide-react'
+import { Folder, Eye, Pencil, RefreshCw } from 'lucide-react'
 import { FileTypeIcon } from '@/components/ui/FileTypeIcon'
 import PdfThumbnail from './PdfThumbnail'
 
@@ -77,6 +77,7 @@ type GridDocCardProps = {
   onDragEnd: () => void
   versionDate?: string | null
   presignedUrl?: string
+  onReplace?: () => void
 }
 
 export function GridDocCard({
@@ -89,6 +90,7 @@ export function GridDocCard({
   onDragEnd,
   versionDate,
   presignedUrl,
+  onReplace,
 }: GridDocCardProps) {
   const label        = doc.display_name || doc.name
   const isPdf        = doc.file_type === 'pdf' && !!doc.storage_key
@@ -139,6 +141,15 @@ export function GridDocCard({
           >
             <Eye className="w-4 h-4" />
           </button>
+          {onReplace && (
+            <button
+              onClick={e => { e.stopPropagation(); onReplace() }}
+              className="bg-white/20 hover:bg-white/30 text-white rounded-lg p-1.5 transition-colors"
+              title="Reemplazar documento"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -180,6 +191,7 @@ type GridFolderCardProps = {
   onDrop: (e: React.DragEvent) => void
   onRename: () => void
   latestDate?: string
+  docCount?: number
 }
 
 export function GridFolderCard({
@@ -191,6 +203,7 @@ export function GridFolderCard({
   onDrop,
   onRename,
   latestDate,
+  docCount,
 }: GridFolderCardProps) {
   return (
     <div
@@ -203,6 +216,13 @@ export function GridFolderCard({
           : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
         }`}
     >
+      {/* Conteo de docs — visible siempre, se oculta al hover para dar paso al lápiz */}
+      {docCount !== undefined && docCount > 0 && (
+        <span className="absolute top-2 right-2 z-10 group-hover:opacity-0 transition-opacity text-[9px] font-medium text-slate-400 bg-slate-100 rounded px-1.5 py-0.5 leading-none">
+          {docCount} docs
+        </span>
+      )}
+
       {/* Botón renombrar — aparece al hover */}
       <button
         onClick={e => { e.stopPropagation(); onRename() }}

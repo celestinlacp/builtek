@@ -176,6 +176,8 @@ export default async function SharePage(
   // ── UI ─────────────────────────────────────────────────────────────────────
 
   const hasCover = !!project.cover_image_url
+  const daysUntilExpiry = (new Date(share.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+  const isPermanent = daysUntilExpiry > 1000
   const expiresFormatted = new Date(share.expires_at).toLocaleString('es-MX', {
     day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
@@ -202,9 +204,15 @@ export default async function SharePage(
             <span className="hidden sm:block text-white/60 text-xs">Vista compartida</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-white/50 flex-shrink-0">
-            <Calendar className="w-3 h-3" />
-            <span className="hidden sm:block">Expira</span>
-            <span className="font-semibold text-white/80">{expiresFormatted}</span>
+            {isPermanent ? (
+              <span className="font-semibold text-green-400">Acceso permanente</span>
+            ) : (
+              <>
+                <Calendar className="w-3 h-3" />
+                <span className="hidden sm:block">Expira</span>
+                <span className="font-semibold text-white/80">{expiresFormatted}</span>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -297,7 +305,7 @@ export default async function SharePage(
           <span>
             <strong className="text-slate-600 font-semibold">Builtek</strong> · Gestión de proyectos AEC
           </span>
-          <span>Link válido hasta {expiresFormatted}</span>
+          <span>{isPermanent ? 'Acceso permanente' : `Link válido hasta ${expiresFormatted}`}</span>
         </div>
       </footer>
 
