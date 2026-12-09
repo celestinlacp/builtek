@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { Download, Grid3X3, List, Link2, Check, Eye, FolderOpen, Folder, ChevronRight, ChevronDown } from 'lucide-react'
 import { FileTypeIcon } from '@/components/ui/FileTypeIcon'
+import { UploadDropZone } from './UploadDropZone'
 
 export type SubFolder = {
   id: string
@@ -28,6 +29,7 @@ type Props = {
   folderName: string
   wsName?: string
   expiresFormatted?: string | null
+  allowUpload: boolean
 }
 
 const TYPE_BG: Record<string, string> = {
@@ -63,11 +65,14 @@ function relativeDate(d: string): string {
   return `${years}a`
 }
 
-export function FolderShareContent({ allFolders, rootFolderId, files, token, folderName, wsName, expiresFormatted }: Props) {
+export function FolderShareContent({ allFolders, rootFolderId, files, token, folderName, wsName, expiresFormatted, allowUpload }: Props) {
   const [view, setView]               = useState<'list' | 'grid'>('list')
   const [copied, setCopied]           = useState(false)
   const [currentFolderId, setCurrentFolderId] = useState(rootFolderId)
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set())
+  const [uploadedFiles, setUploadedFiles]     = useState<SharedFile[]>([])
+
+  const allFiles = useMemo(() => [...files, ...uploadedFiles], [files, uploadedFiles])
 
   const toggleExpand = (folderId: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -80,7 +85,7 @@ export function FolderShareContent({ allFolders, rootFolderId, files, token, fol
 
   const zipUrl   = `/api/drive/share/folder/${token}/zip`
   const shareUrl = `https://builtek.app/share/drive/folder/${token}`
-  const totalSize = files.reduce((s, f) => s + (f.file_size ?? 0), 0)
+  const totalSize = allFiles.reduce((s, f) => s + (f.file_size ?? 0), 0)
 
   const copyLink = useCallback(async () => {
     await navigator.clipboard.writeText(shareUrl)
@@ -103,8 +108,8 @@ export function FolderShareContent({ allFolders, rootFolderId, files, token, fol
 
   // Direct files of current folder
   const currentFiles = useMemo(
-    () => files.filter(f => f.folder_id === currentFolderId).sort((a, b) => a.name.localeCompare(b.name)),
-    [files, currentFolderId]
+    () => allFiles.filter(f => f.folder_id === currentFolderId).sort((a, b) => a.name.localeCompare(b.name)),
+    [allFiles, currentFolderId]
   )
 
   // Total files recursively under a folder
@@ -116,8 +121,8 @@ export function FolderShareContent({ allFolders, rootFolderId, files, token, fol
       ids.push(id)
       allFolders.filter(f => f.parent_folder_id === id).forEach(f => q.push(f.id))
     }
-    return files.filter(f => ids.includes(f.folder_id)).length
-  }, [allFolders, files])
+    return allFiles.filter(f => ids.includes(f.folder_id)).length
+  }, [allFolders, allFiles])
 
   // Breadcrumb from root to current folder
   const breadcrumb = useMemo(() => {
@@ -194,9 +199,18 @@ export function FolderShareContent({ allFolders, rootFolderId, files, token, fol
         </button>
       </div>
 
+      {/* ── Upload drop zone (solo cuando allow_upload === true) ────────────── */}
+      {allowUpload && (
+        <UploadDropZone
+          token={token}
+          folderId={rootFolderId}
+          onUploaded={(file) => setUploadedFiles(prev => [...prev, file])}
+        />
+      )}
+
       {/* ── Summary ────────────────────────────────────────────────────────── */}
       <p className="text-xs text-slate-400 mb-4">
-        {files.length} archivo{files.length !== 1 ? 's' : ''} · {formatSize(totalSize)} en total
+        {allFiles.length} archivo{allFiles.length !== 1 ? 's' : ''} · {formatSize(totalSize)} en total
       </p>
 
       {/* ── Breadcrumb ─────────────────────────────────────────────────────── */}
@@ -239,7 +253,7 @@ export function FolderShareContent({ allFolders, rootFolderId, files, token, fol
           {/* Subfolder rows */}
           {currentSubfolders.map(folder => {
             const isExpanded = expandedFolders.has(folder.id)
-            const folderFiles = files.filter(f => f.folder_id === folder.id)
+            const folderFiles = allFiles.filter(f => f.folder_id === folder.id)
             return (
               <div key={folder.id}>
                 {/* Folder row */}
