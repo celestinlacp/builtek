@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
       version_number: newVersionNumber,
       doc_key: doc_key ?? null,
       doc_type: doc_type ?? null,
-      mic_version: revision ?? 'V0',
+      mic_version: 'V0',
       is_current: true,
       status: 'draft',
       doc_status: 'active',
