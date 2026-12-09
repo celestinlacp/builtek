@@ -1880,7 +1880,7 @@ export default function DrivePanel({ workspaceId, userRole, currentUserId }: {
                             onDrop={() => { if (draggingFileId) handleMoveFileToFolder(draggingFileId, f.id) }}
                             onDownload={() => window.open('/api/drive/folder/' + f.id + '/zip', '_blank')}
                             creatorName={memberNames[ownerId] || 'Usuario'}
-                            isAdmin={isAdmin} />
+                            isAdmin={true} />
                         ))}
                       </div>
                     ))}
@@ -1897,7 +1897,7 @@ export default function DrivePanel({ workspaceId, userRole, currentUserId }: {
                           onShare={() => setSharingFile({ id: f.id, name: f.name })}
                           onReplace={() => setReplacingFile({ id: f.id, name: f.name })}
                           uploaderName={memberNames[f.uploaded_by] || 'Usuario'}
-                          isAdmin={isSystemFolder ? isAdmin : (f.uploaded_by === currentUserId || isAdmin)}
+                          isAdmin={isSystemFolder ? isAdmin : true}
                           selected={selectedFileIds.has(f.id)}
                           onToggleSelect={() => toggleSelectFile(f.id)} />
                       </div>
@@ -1947,7 +1947,7 @@ export default function DrivePanel({ workspaceId, userRole, currentUserId }: {
                               onShare={() => setSharingFolder({ id: f.id, name: f.name })}
                               onDrop={() => { if (draggingFileId) handleMoveFileToFolder(draggingFileId, f.id) }}
                               onDownload={() => window.open('/api/drive/folder/' + f.id + '/zip', '_blank')}
-                              isAdmin={isAdmin} />
+                              isAdmin={true} />
                           ))}
                         </div>
                       </div>
@@ -1975,7 +1975,7 @@ export default function DrivePanel({ workspaceId, userRole, currentUserId }: {
                             onShare={() => setSharingFile({ id: f.id, name: f.name })}
                             onReplace={() => setReplacingFile({ id: f.id, name: f.name })}
                             uploaderName={memberNames[f.uploaded_by] || 'Usuario'}
-                            isAdmin={f.uploaded_by === currentUserId || isAdmin}
+                            isAdmin={true}
                             selected={selectedFileIds.has(f.id)}
                             onToggleSelect={() => toggleSelectFile(f.id)} />
                         ))}
