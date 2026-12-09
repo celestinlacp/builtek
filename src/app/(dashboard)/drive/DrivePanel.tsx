@@ -252,6 +252,7 @@ function FolderShareModal({ folderId, folderName, workspaceId, onClose }: {
   const [token,         setToken]         = useState<string | null>(null)
   const [copied,        setCopied]        = useState(false)
   const [error,         setError]         = useState<string | null>(null)
+  const [allowUpload,   setAllowUpload]   = useState(false)
   const qrRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -295,6 +296,7 @@ function FolderShareModal({ folderId, folderName, workspaceId, onClose }: {
         label:        label || folderName,
         expires_at:   expiresAt || null,
         oficio_id:    oficioId || null,
+        allow_upload: allowUpload,
       })
       if ('error' in result && result.error) {
         setError(result.error)
@@ -369,6 +371,17 @@ function FolderShareModal({ folderId, folderName, workspaceId, onClose }: {
               <p className="text-xs text-slate-400 bg-slate-50 rounded-lg px-3 py-2.5">
                 El link permitirá ver y descargar todos los archivos dentro de <strong className="text-slate-600">{folderName}</strong>.
               </p>
+              {/* Toggle: Permitir subidas */}
+              <label className="flex items-center gap-3 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={allowUpload}
+                  onChange={e => setAllowUpload(e.target.checked)}
+                  className="w-4 h-4 rounded accent-[#1A2744] cursor-pointer"
+                />
+                <span className="text-sm text-slate-700 font-medium">Permitir subidas</span>
+                <span className="text-xs text-slate-400">(externos podrán subir archivos)</span>
+              </label>
               {error && (
                 <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2.5">{error}</p>
               )}
@@ -883,6 +896,7 @@ type DriveShare = {
   oficio_id: string | null
   oficio_no: string | null
   oficio_asunto: string | null
+  allow_upload: boolean
   drive_files: { name: string; file_type: string } | null
   drive_folders: { name: string } | null
 }
@@ -1097,6 +1111,12 @@ function LinksPanel({ workspaceId, isAdmin }: { workspaceId: string; isAdmin: bo
                   <p className="text-sm font-medium text-slate-700 truncate">{displayName}</p>
                   {isFolder && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#00C2FF]/10 text-[#00C2FF] flex-shrink-0">Carpeta</span>
+                  )}
+                  {isFolder && share.allow_upload && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-50 text-green-600 flex-shrink-0 flex items-center gap-1">
+                      <Upload className="w-2.5 h-2.5" />
+                      Subida habilitada
+                    </span>
                   )}
                   {share.oficio_no && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 flex-shrink-0">
