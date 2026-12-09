@@ -54,7 +54,7 @@ export default async function FolderSharePage(
 
   const { data: share } = await admin
     .from('drive_shares')
-    .select('id, is_active, expires_at, label, workspace_id, folder_id, access_count, drive_folders(name)')
+    .select('id, is_active, expires_at, label, workspace_id, folder_id, access_count, allow_upload, drive_folders(name)')
     .eq('token', token)
     .not('folder_id', 'is', null)
     .single()
@@ -176,6 +176,7 @@ export default async function FolderSharePage(
             folderName={folderName}
             wsName={ws?.name}
             expiresFormatted={expiresFormatted}
+            allowUpload={share.allow_upload ?? false}
           />
         )}
 
