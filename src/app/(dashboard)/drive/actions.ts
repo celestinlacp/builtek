@@ -180,12 +180,13 @@ export async function updateShare(shareId: string, data: { oficio_id?: string | 
 }
 
 export async function createShare(data: {
-  workspace_id: string
-  file_id?:     string | null
-  folder_id?:   string | null
-  label?:       string
-  expires_at?:  string | null
-  oficio_id?:   string | null
+  workspace_id:  string
+  file_id?:      string | null
+  folder_id?:    string | null
+  label?:        string
+  expires_at?:   string | null
+  oficio_id?:    string | null
+  allow_upload?: boolean
 }) {
   const { user } = await getUser()
   const admin = getAdminClient()
@@ -197,6 +198,7 @@ export async function createShare(data: {
     label:        data.label     || null,
     expires_at:   data.expires_at || null,
     oficio_id:    data.oficio_id || null,
+    allow_upload: data.allow_upload ?? false,
     created_by:   user.id,
   }).select('token').single()
 
@@ -283,7 +285,7 @@ export async function getWorkspaceShares(workspaceId: string) {
 
   const { data, error } = await admin
     .from('drive_shares')
-    .select('id, token, label, is_active, expires_at, access_count, last_accessed, created_at, created_by, folder_id, oficio_id, drive_files(name, file_type, folder_id, drive_folders(name)), drive_folders(name), oficios(no_oficio, asunto)')
+    .select('id, token, label, is_active, expires_at, access_count, last_accessed, created_at, created_by, folder_id, oficio_id, allow_upload, drive_files(name, file_type, folder_id, drive_folders(name)), drive_folders(name), oficios(no_oficio, asunto)')
     .eq('workspace_id', workspaceId)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
