@@ -107,14 +107,15 @@ export function UploadDropZone({ token, folderId, onUploaded }: Props) {
 
   const handleFiles = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return
-    const newUploads: FileUploadState[] = Array.from(files).map(f => ({
+    const fileArray = Array.from(files) // capturar antes de que FileList se invalide
+    if (fileArray.length === 0) return
+    const newUploads: FileUploadState[] = fileArray.map(f => ({
       name: f.name, progress: 0, status: 'idle',
     }))
     setUploads(prev => {
       const offset = prev.length
-      // kick off uploads after state is set
       setTimeout(() => {
-        Array.from(files).forEach((file, i) => processFile(file, offset + i))
+        fileArray.forEach((file, i) => processFile(file, offset + i))
       }, 0)
       return [...prev, ...newUploads]
     })
