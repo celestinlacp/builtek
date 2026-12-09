@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
     doc_type,
     doc_key,
     revision,
+    emission_date,
+    author,
     action,
   }: {
     project_id: string
@@ -41,6 +43,8 @@ export async function POST(req: NextRequest) {
     doc_type: string | null
     doc_key: string | null
     revision: string | null
+    emission_date: string | null
+    author: string | null
     action: 'new' | 'new_version' | 'replace'
   } = await req.json()
 
@@ -141,6 +145,8 @@ export async function POST(req: NextRequest) {
       doc_key: doc_key ?? null,
       doc_type: doc_type ?? null,
       mic_version: 'V0',
+      emission_date: emission_date ?? null,
+      author: author ?? null,
       is_current: true,
       status: 'draft',
       doc_status: 'active',

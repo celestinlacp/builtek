@@ -26,6 +26,8 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
   const [isDragging, setIsDragging] = useState(false)
   const [uploadedCount, setUploadedCount] = useState(0)
   const [errorCount, setErrorCount] = useState(0)
+  const [emissionDate, setEmissionDate] = useState('')
+  const [author, setAuthor] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // ── Helper to update a single item ──────────────────────────────────────────
@@ -100,6 +102,8 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
           doc_type: item.doc_type,
           doc_key: item.doc_key,
           revision: item.revision,
+          emission_date: emissionDate || null,
+          author: author || null,
           action,
         })
       })
@@ -323,9 +327,10 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
     item => !item.doc_key && item.status !== 'skipped' && item.duplicateAction !== 'skip'
   ).length
 
-  const canConfirm = unclassified === 0 && !items.some(
-    i => i.status === 'duplicate' && !i.duplicateAction
-  )
+  const canConfirm = unclassified === 0
+    && !items.some(i => i.status === 'duplicate' && !i.duplicateAction)
+    && emissionDate.trim() !== ''
+    && author.trim() !== ''
 
   const reset = () => {
     setItems([])
@@ -333,6 +338,8 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
     setClassifyError(null)
     setUploadedCount(0)
     setErrorCount(0)
+    setEmissionDate('')
+    setAuthor('')
     setPanelState('idle')
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
@@ -458,6 +465,41 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
 
           <PreflightTable items={items} onChange={setItems} uploading={false} />
 
+          {/* Metadatos del lote */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Metadatos del lote — obligatorios
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Fecha de versión <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={emissionDate}
+                  onChange={e => setEmissionDate(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-[#1A2744] focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/30 focus:border-[#00C2FF]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Autor <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={author}
+                  onChange={e => setAuthor(e.target.value)}
+                  placeholder="Nombre del autor del documento"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-[#1A2744] placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/30 focus:border-[#00C2FF]"
+                />
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Se aplicarán a los {uploadableCount} archivo{uploadableCount !== 1 ? 's' : ''} de este lote.
+            </p>
+          </div>
+
           {/* Footer CTA */}
           <div className="flex items-center justify-between">
             <button
@@ -470,6 +512,11 @@ export default function KotaBulkPanel({ workspaceId, projects, initialProjectId,
               {unclassified > 0 && (
                 <p className="text-xs text-orange-600 font-medium">
                   {unclassified} archivo{unclassified !== 1 ? 's' : ''} sin clave Builtek — completa o descarta antes de subir
+                </p>
+              )}
+              {(!emissionDate || !author) && unclassified === 0 && !hasUnresolvedDuplicates && (
+                <p className="text-xs text-orange-600 font-medium">
+                  Completa fecha de versión y autor antes de subir
                 </p>
               )}
               <button
