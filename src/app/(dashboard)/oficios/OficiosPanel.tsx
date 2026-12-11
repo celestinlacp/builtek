@@ -788,15 +788,27 @@ function OficioModal({
           {/* Tema */}
           <div>
             <label className={labelCls}>Tema <span className="normal-case font-normal text-slate-400">(opcional — diferencia docs de la misma especialidad)</span></label>
-            <input value={tema} onChange={e => setTema(e.target.value)}
-              placeholder="Ej: Geometría horizontal, Señalética vial, Proyecto ejecutivo" className={inputCls} />
+            <div className="relative">
+              <input value={tema} onChange={e => setTema(e.target.value)}
+                placeholder="Ej: Geometría horizontal, Señalética vial, Proyecto ejecutivo" className={`${inputCls} pr-10`} />
+              <button type="button" onClick={() => toggleVoice(setTema, tema)} title="Dictar por voz"
+                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}>
+                {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+              </button>
+            </div>
           </div>
 
           {/* Asunto */}
           <div>
             <label className={labelCls}>Asunto *</label>
-            <input value={asunto} onChange={e => setAsunto(e.target.value)} required
-              placeholder="Descripción del asunto..." className={inputCls} />
+            <div className="relative">
+              <input value={asunto} onChange={e => setAsunto(e.target.value)} required
+                placeholder="Descripción del asunto..." className={`${inputCls} pr-10`} />
+              <button type="button" onClick={() => toggleVoice(setAsunto, asunto)} title="Dictar por voz"
+                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}>
+                {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+              </button>
+            </div>
           </div>
 
           {/* Fechas */}
