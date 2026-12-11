@@ -150,11 +150,13 @@ export default function AiAgentPanel({
   documents,
   workspaceId,
   userRole,
+  userName,
 }: {
   projects:    Project[]
   documents:   DocMeta[]
   workspaceId: string
   userRole?:   string
+  userName?:   string
 }) {
   // Selección
   const [projectId,   setProjectId]   = useState('')
@@ -185,7 +187,7 @@ export default function AiAgentPanel({
   const [userHint,       setUserHint]       = useState('')
 
   // Tab activo
-  const [activeTab,      setActiveTab]      = useState<'extraction' | 'datos' | 'query' | 'bulk'>('extraction')
+  const [activeTab,      setActiveTab]      = useState<'extraction' | 'datos' | 'query' | 'bulk'>('query')
 
   // Consultas RAG
   const [queryInput,     setQueryInput]     = useState('')
@@ -439,13 +441,13 @@ export default function AiAgentPanel({
     }
   }
 
-  const sendQuery = async () => {
-    const q = queryInput.trim()
+  const sendQuery = async (overrideText?: string) => {
+    const q = (overrideText ?? queryInput).trim()
     if (!q || !projectId) return
 
     const placeholder: KotaQuery = { question: q, answer: null, sources: null, loading: true }
     setQueries(prev => [...prev, placeholder])
-    setQueryInput('')
+    if (!overrideText) setQueryInput('')
     setExpandedSource(null)
 
     try {
@@ -485,83 +487,79 @@ export default function AiAgentPanel({
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
-  return (
-    <div className="space-y-6">
+  // Greeting based on local hour
+  const greeting = (() => {
+    const h = new Date().getHours()
+    if (h < 12) return 'Buenos días'
+    if (h < 19) return 'Buenas tardes'
+    return 'Buenas noches'
+  })()
 
-      {/* ── Selector de proyecto ─────────────────────────────────────────── */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-5">
-        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-          Proyecto
-        </label>
-        <div className="relative">
+  const hasMessages = queries.length > 0 || queryHistory.length > 0
+
+  return (
+    <div className="space-y-4">
+
+      {/* ── Greeting + project selector (Claude-style) ──────────────────── */}
+      {activeTab === 'query' && !hasMessages && (
+        <div className="flex flex-col items-center pt-10 pb-4 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1A2744] to-[#00C2FF]/30 flex items-center justify-center mb-5 shadow-sm">
+            <Sparkles className="w-7 h-7 text-[#00C2FF]" />
+          </div>
+          <h1 className="text-2xl font-bold text-[#1A2744] mb-1">
+            {greeting}{userName ? `, ${userName}` : ''}
+          </h1>
+          <p className="text-sm text-slate-400 mb-6">
+            {projectId ? 'Pregúntame sobre el proyecto — metrados, planos, especificaciones.' : 'Selecciona un proyecto para comenzar.'}
+          </p>
+        </div>
+      )}
+
+      {/* ── Project selector (compact when has messages) ─────────────────── */}
+      <div className={`flex items-center gap-3 ${activeTab === 'query' && !hasMessages ? 'justify-center' : ''}`}>
+        <div className="relative flex-1 max-w-xs">
           <select
             value={projectId}
             onChange={e => setProjectId(e.target.value)}
-            className="w-full appearance-none border border-slate-200 rounded-xl px-4 py-2.5 pr-9 text-sm text-[#1A2744] bg-white focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/30 focus:border-[#00C2FF]"
+            className="w-full appearance-none border border-slate-200 rounded-xl px-4 py-2 pr-8 text-sm text-[#1A2744] bg-white focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/30 focus:border-[#00C2FF]"
           >
-            <option value="">— Seleccionar proyecto —</option>
+            <option value="">— Proyecto —</option>
             {projects.map(p => (
               <option key={p.id} value={p.id}>
                 {p.builtek_id ? `[${p.builtek_id}] ` : ''}{p.name}
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
         </div>
-      </div>
 
-      {/* ── Tab bar ──────────────────────────────────────────────────────── */}
-      {projectId && (
-        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
-          <button
-            onClick={() => setActiveTab('extraction')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === 'extraction'
-                ? 'bg-white text-[#1A2744] shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            Extracción
-          </button>
-          <button
-            onClick={() => setActiveTab('datos')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === 'datos'
-                ? 'bg-white text-[#1A2744] shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            Datos Técnicos
-            {Object.keys(kotaData.campos_comunes).length > 0 && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00C2FF] flex-shrink-0" />
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('query')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === 'query'
-                ? 'bg-white text-[#1A2744] shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-            Consultar
-          </button>
-          <button
-            onClick={() => setActiveTab('bulk')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === 'bulk'
-                ? 'bg-white text-[#1A2744] shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <Upload className="w-3.5 h-3.5" />
-            Carga masiva
-          </button>
-        </div>
-      )}
+        {/* Secondary tool buttons */}
+        {projectId && (
+          <div className="flex gap-1">
+            {([
+              { id: 'extraction', icon: Zap,           label: 'Extraer' },
+              { id: 'datos',      icon: BookOpen,       label: 'Datos' },
+              { id: 'bulk',       icon: Upload,         label: 'Masivo' },
+            ] as const).map(({ id, icon: Icon, label }) => (
+              <button
+                key={id}
+                onClick={() => setActiveTab(activeTab === id ? 'query' : id)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  activeTab === id
+                    ? 'bg-[#1A2744] text-white'
+                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+                {id === 'datos' && Object.keys(kotaData.campos_comunes).length > 0 && activeTab !== 'datos' && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00C2FF]" />
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* ── Datos Técnicos ─────────────────────────────────────────────────── */}
       {projectId && activeTab === 'datos' && (
@@ -688,33 +686,28 @@ export default function AiAgentPanel({
       {projectId && activeTab === 'query' && (
         <div className="space-y-4">
 
-          {/* Chat session */}
-          {queries.length === 0 && queryHistory.length === 0 ? (
-            <div className="bg-white border border-slate-100 rounded-2xl p-8 text-center">
-              <div className="w-12 h-12 bg-[#00C2FF]/10 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <MessageCircle className="w-6 h-6 text-[#00C2FF]" />
-              </div>
-              <p className="text-sm font-semibold text-[#1A2744] mb-1">Pregúntale a Kota</p>
-              <p className="text-xs text-slate-400 mb-5 leading-relaxed">
-                Kota responde basándose en las extracciones aprobadas del proyecto.
-              </p>
-              <div className="flex flex-wrap gap-2 justify-center">
-                {[
-                  '¿Cuánto concreto f\'c=250 hay en total?',
-                  '¿Qué elementos estructurales tiene el proyecto?',
-                  '¿Cuántos m³ de excavación hay?',
-                ].map(ex => (
-                  <button
-                    key={ex}
-                    onClick={() => setQueryInput(ex)}
-                    className="text-xs px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 hover:border-[#00C2FF]/50 hover:bg-[#00C2FF]/5 transition-colors"
-                  >
-                    {ex}
-                  </button>
-                ))}
-              </div>
+          {/* Suggested prompts — shown when no messages yet */}
+          {queries.length === 0 && queryHistory.length === 0 && (
+            <div className="flex flex-wrap gap-2 justify-center">
+              {[
+                '¿Qué conocimiento tienes a la fecha?',
+                '¿Cuánto concreto f\'c=250 hay en total?',
+                '¿Qué elementos estructurales tiene el proyecto?',
+                '¿Cuántos m³ de excavación hay?',
+              ].map(ex => (
+                <button
+                  key={ex}
+                  onClick={() => sendQuery(ex)}
+                  className="text-xs px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 hover:border-[#00C2FF]/50 hover:bg-[#00C2FF]/5 hover:text-[#1A2744] transition-colors shadow-sm"
+                >
+                  {ex}
+                </button>
+              ))}
             </div>
-          ) : (
+          )}
+
+          {/* Chat messages */}
+          {(queries.length > 0 || queryHistory.length > 0) && (
             <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
               <div className="divide-y divide-slate-50 max-h-[500px] overflow-y-auto">
                 {/* Session queries */}
@@ -793,8 +786,8 @@ export default function AiAgentPanel({
             </div>
           )}
 
-          {/* Input */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-end gap-2 focus-within:border-[#00C2FF] focus-within:ring-2 focus-within:ring-[#00C2FF]/20 transition-all">
+          {/* Input — Claude-style */}
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm focus-within:border-[#00C2FF] focus-within:ring-2 focus-within:ring-[#00C2FF]/20 transition-all">
             <textarea
               value={queryInput}
               onChange={e => setQueryInput(e.target.value)}
@@ -804,23 +797,22 @@ export default function AiAgentPanel({
                   sendQuery()
                 }
               }}
-              placeholder="Pregunta sobre los metrados del proyecto… (Enter para enviar)"
+              placeholder="Pregunta a Kota sobre metrados, planos o especificaciones del proyecto…"
               rows={2}
-              className="flex-1 resize-none text-sm text-[#1A2744] placeholder-slate-300 focus:outline-none leading-relaxed"
+              className="w-full resize-none text-sm text-[#1A2744] placeholder-slate-400 focus:outline-none leading-relaxed px-5 pt-4 pb-2"
             />
-            <button
-              onClick={sendQuery}
-              disabled={!queryInput.trim() || queries.some(q => q.loading)}
-              className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#1A2744] text-white hover:bg-[#243660] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Send className="w-4 h-4" />
-            </button>
+            <div className="flex items-center justify-between px-4 pb-3">
+              <span className="text-[11px] text-slate-400">Enter para enviar · Shift+Enter nueva línea</span>
+              <button
+                onClick={() => sendQuery()}
+                disabled={!queryInput.trim() || queries.some(q => q.loading)}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1A2744] text-white text-xs font-semibold hover:bg-[#243660] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Enviar
+              </button>
+            </div>
           </div>
-
-          <p className="text-[11px] text-slate-400 text-center">
-            Kota consulta las <strong className="text-slate-500">{/* */}</strong> extracciones aprobadas del proyecto.
-            Aprueba más planos para mejores respuestas.
-          </p>
         </div>
       )}
 

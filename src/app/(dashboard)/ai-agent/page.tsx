@@ -3,6 +3,10 @@ import { redirect } from 'next/navigation'
 import { Bot, Sparkles, Lock } from 'lucide-react'
 import AiAgentPanel from './AiAgentPanel'
 
+function firstName(fullName: string | null | undefined) {
+  return fullName?.split(' ')[0] ?? 'tú'
+}
+
 export default async function AiAgentPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -15,6 +19,14 @@ export default async function AiAgentPage() {
     .single()
 
   const isOwner = membership?.role === 'owner'
+
+  const { data: userProfile } = await supabase
+    .from('users')
+    .select('full_name')
+    .eq('id', user.id)
+    .single()
+
+  const userName = firstName(userProfile?.full_name)
 
   if (!isOwner) {
     return (
@@ -71,52 +83,13 @@ export default async function AiAgentPage() {
   )
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#1A2744] flex items-center gap-2">
-          <Bot className="w-6 h-6 text-[#00C2FF]" />
-          Kota
-          <span className="text-[10px] bg-[#00C2FF] text-[#1A2744] px-2 py-0.5 rounded-full font-bold ml-1">AI</span>
-        </h1>
-        <p className="text-slate-500 text-sm mt-0.5">
-          Agente de inteligencia artificial especializado en proyectos de construcción AEC
-        </p>
-      </div>
-
-      {/* ── Intro card ── */}
-      <div className="bg-gradient-to-br from-[#1A2744] to-[#243660] rounded-2xl p-6 mb-6 text-white">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-[#00C2FF]/20 rounded-2xl flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-6 h-6 text-[#00C2FF]" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-base font-bold text-white mb-1">¿Qué es Kota?</p>
-            <p className="text-sm text-white/70 leading-relaxed mb-4">
-              Kota lee los planos técnicos de tus proyectos y extrae automáticamente los metrados —
-              cantidades, materiales y especificaciones — acumulando conocimiento que mejora con cada revisión.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { num: '01', title: 'Extracción', desc: 'Lee planos PDF y extrae metrados por especialidad automáticamente.' },
-                { num: '02', title: 'Aprende', desc: 'Cada corrección aprobada entrena a Kota para ser más preciso en tu proyecto.' },
-                { num: '03', title: 'Consultar', desc: 'Pregunta en lenguaje natural sobre las cantidades acumuladas del proyecto.' },
-              ].map(f => (
-                <div key={f.num} className="bg-white/10 rounded-xl px-4 py-3">
-                  <span className="text-[10px] font-black text-[#00C2FF] tracking-widest">{f.num}</span>
-                  <p className="text-sm font-bold text-white mt-0.5">{f.title}</p>
-                  <p className="text-[11px] text-white/60 mt-0.5 leading-relaxed">{f.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
+    <div className="max-w-4xl mx-auto">
       <AiAgentPanel
         projects={projects ?? []}
         documents={pdfDocs as any}
         workspaceId={wsId}
         userRole={membership.role}
+        userName={userName}
       />
     </div>
   )

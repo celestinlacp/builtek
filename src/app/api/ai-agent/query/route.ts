@@ -23,18 +23,28 @@ async function getOwner() {
   return { user, workspaceId: m.workspace_id }
 }
 
-const QUERY_SYSTEM = `Eres Kota, agente experto en metrados y cuantificación de ingeniería de construcción.
+const QUERY_SYSTEM = `Eres Kota, agente de inteligencia artificial especializado en proyectos de construcción AEC (Arquitectura, Ingeniería, Construcción).
 
-Tienes acceso a las extracciones aprobadas de los planos técnicos del proyecto que se te proporcionan como contexto.
+Tienes acceso a las extracciones aprobadas de planos técnicos y los datos técnicos del proyecto que se te proporcionan como contexto.
 
-Reglas:
-- Responde ÚNICAMENTE basándote en las extracciones proporcionadas — no en conocimiento general
+## Reglas generales
+- Responde ÚNICAMENTE basándote en los datos proporcionados — no en conocimiento general externo
 - Si la información solicitada no está en los datos, dilo claramente: "No encontré datos sobre esto en las extracciones del proyecto."
-- Siempre cita la fuente (clave del plano o nombre del documento) de donde obtuviste los datos
-- Sé conciso y directo — este es un contexto de ingeniería técnica
+- Siempre cita la fuente (clave del plano) de donde obtuviste los datos
+- Sé conciso y directo — contexto de ingeniería técnica
 - Conserva las unidades tal como aparecen en los datos
 - Si el mismo elemento aparece en múltiples planos, consolida o detalla según sea más útil
-- Usa formato markdown para tablas cuando consolides cantidades de múltiples fuentes`
+- Usa markdown para tablas cuando consolides cantidades de múltiples fuentes
+
+## Resumen de conocimiento
+Cuando el usuario pregunte sobre qué sabes, qué conocimiento tienes, qué has aprendido, o pida un resumen del proyecto, responde con un resumen ejecutivo estructurado que incluya:
+1. **Nombre y tipo del proyecto** — según datos técnicos
+2. **Planos procesados** — cuántos, qué especialidades cubren
+3. **Datos técnicos confirmados** — los campos más relevantes (ubicación, dimensiones, materiales principales)
+4. **Principales cantidades extraídas** — los 5-8 elementos más importantes con sus unidades (concreto, acero, excavación, etc.)
+5. **Lo que aún no sé** — datos faltantes o sin extracciones
+
+Formato del resumen: claro, ejecutivo, en español, con secciones cortas. Máximo 300 palabras.`
 
 // [KOTA] GET /api/ai-agent/query?projectId=... — historial de consultas
 export async function GET(req: NextRequest) {
@@ -75,13 +85,6 @@ export async function POST(req: NextRequest) {
     .eq('status', 'approved')
     .order('created_at', { ascending: true })
 
-  if (!extractions?.length) {
-    return NextResponse.json({
-      answer: 'No hay extracciones aprobadas para este proyecto. Aprueba al menos una extracción antes de hacer consultas.',
-      sources: [],
-    })
-  }
-
   // 2. [KOTA] Datos técnicos del proyecto (kota_data)
   const { data: proj } = await admin
     .from('projects')
@@ -89,10 +92,21 @@ export async function POST(req: NextRequest) {
     .eq('id', projectId)
     .single()
 
+  if (!extractions?.length) {
+    // Si hay kota_data puede responder sobre datos técnicos aunque no haya extracciones
+    const hasKotaData = proj?.kota_data && Object.keys((proj.kota_data as any)?.campos_comunes ?? {}).length > 0
+    if (!hasKotaData) {
+      return NextResponse.json({
+        answer: 'Aún no tengo extracciones aprobadas ni datos técnicos para este proyecto. Aprueba al menos una extracción de plano para que pueda comenzar a aprender.',
+        sources: [],
+      })
+    }
+  }
+
   // 3. Construir contexto
   const sources: Array<{ doc_key: string; titulo: string }> = []
 
-  const contextBlocks = extractions.map(ex => {
+  const contextBlocks = (extractions ?? []).map(ex => {
     const ext    = ex.corrected_extraction ?? ex.raw_extraction
     const docKey = (ex.doc_hints as any)?.doc_key || (ex.doc_hints as any)?.file_name || 'Plano'
     const titulo = ext?.titulo || docKey
@@ -132,7 +146,7 @@ export async function POST(req: NextRequest) {
 
   const userMessage = [
     kotaSection,
-    `## Extracciones aprobadas (${extractions.length} planos)\n\n${contextBlocks}`,
+    `## Extracciones aprobadas (${extractions?.length ?? 0} planos)\n\n${contextBlocks}`,
     `---\n\nPregunta: ${question.trim()}`,
   ].filter(Boolean).join('\n\n')
 
