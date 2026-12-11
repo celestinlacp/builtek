@@ -1582,7 +1582,7 @@ function EstadoDropdown({ oficio, workspaceId }: { oficio: Oficio; workspaceId: 
     setOpen(v => !v)
   }
 
-  async function handleChange(estado: string) {
+  async function handleChange(estado: 'pendiente' | 'en_atencion' | 'respondido' | 'archivado' | 'vigente') {
     if (estado === 'respondido') {
       setOpen(false)
       setShowRespuesta(true)
@@ -1617,7 +1617,7 @@ function EstadoDropdown({ oficio, workspaceId }: { oficio: Oficio; workspaceId: 
             {Object.entries(ESTADO_CONFIG).map(([key, c]) => (
               <button
                 key={key}
-                onClick={() => handleChange(key)}
+                onClick={() => handleChange(key as 'pendiente' | 'en_atencion' | 'respondido' | 'archivado' | 'vigente')}
                 className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-slate-50 text-slate-700"
               >
                 <span className={`w-2 h-2 rounded-full ${c.dot}`} />
