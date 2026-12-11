@@ -5,7 +5,7 @@ import {
   Upload, FileText, Loader2, AlertCircle, CheckCircle2,
   ChevronDown, ChevronRight, Zap, Bot, RotateCcw, X,
   FolderOpen, Clock, Sparkles, Tag, ChevronUp, BookOpen, Save,
-  MessageCircle, Send,
+  MessageCircle, Send, Mic,
 } from 'lucide-react'
 import KotaBulkPanel from './KotaBulkPanel'
 
@@ -208,6 +208,31 @@ export default function AiAgentPanel({
   const [disciplinaOpen,  setDisciplinaOpen]  = useState(true)
 
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Voice for chat input
+  const [chatListening,  setChatListening]  = useState(false)
+  const [chatProcessing, setChatProcessing] = useState(false)
+  const chatRecognitionRef = useRef<any>(null)
+
+  function toggleChatVoice() {
+    if (chatListening) { chatRecognitionRef.current?.stop(); return }
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) return
+    const recognition = new SR()
+    recognition.lang          = 'es-MX'
+    recognition.interimResults = false
+    recognition.onstart      = () => { setChatListening(true); setChatProcessing(false) }
+    recognition.onspeechend  = () => { setChatListening(false); setChatProcessing(true) }
+    recognition.onend        = () => { setChatListening(false); setChatProcessing(false) }
+    recognition.onerror      = () => { setChatListening(false); setChatProcessing(false) }
+    recognition.onresult     = (e: any) => {
+      setChatProcessing(false)
+      const transcript: string = e.results[0][0].transcript
+      setQueryInput(prev => prev ? prev + ' ' + transcript : transcript)
+    }
+    chatRecognitionRef.current = recognition
+    recognition.start()
+  }
 
   // Refresh historial
   const refreshHistory = useCallback(() => {
@@ -443,7 +468,7 @@ export default function AiAgentPanel({
 
   const sendQuery = async (overrideText?: string) => {
     const q = (overrideText ?? queryInput).trim()
-    if (!q || !projectId) return
+    if (!q) return
 
     const placeholder: KotaQuery = { question: q, answer: null, sources: null, loading: true }
     setQueries(prev => [...prev, placeholder])
@@ -510,7 +535,7 @@ export default function AiAgentPanel({
             {greeting}{userName ? `, ${userName}` : ''}
           </h1>
           <p className="text-sm text-slate-400 mb-6">
-            {projectId ? 'Pregúntame sobre el proyecto — metrados, planos, especificaciones.' : 'Selecciona un proyecto para comenzar.'}
+            {projectId ? 'Pregúntame sobre el proyecto — metrados, planos, especificaciones.' : 'Puedo responder sobre construcción AEC o sobre cualquier proyecto que selecciones.'}
           </p>
         </div>
       )}
@@ -683,7 +708,7 @@ export default function AiAgentPanel({
       )}
 
       {/* ── Consultar Kota (RAG) ─────────────────────────────────────────── */}
-      {projectId && activeTab === 'query' && (
+      {activeTab === 'query' && (
         <div className="space-y-4">
 
           {/* Suggested prompts — shown when no messages yet */}
@@ -797,12 +822,43 @@ export default function AiAgentPanel({
                   sendQuery()
                 }
               }}
-              placeholder="Pregunta a Kota sobre metrados, planos o especificaciones del proyecto…"
+              placeholder={projectId
+                ? 'Pregunta sobre metrados, planos o especificaciones del proyecto…'
+                : 'Pregunta a Kota sobre construcción AEC o selecciona un proyecto arriba…'}
               rows={2}
               className="w-full resize-none text-sm text-[#1A2744] placeholder-slate-400 focus:outline-none leading-relaxed px-5 pt-4 pb-2"
             />
             <div className="flex items-center justify-between px-4 pb-3">
-              <span className="text-[11px] text-slate-400">Enter para enviar · Shift+Enter nueva línea</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-slate-400">Enter para enviar</span>
+                {/* Mic button */}
+                <button
+                  type="button"
+                  onClick={toggleChatVoice}
+                  title="Dictar por voz"
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    chatListening
+                      ? 'bg-[#00C2FF]/10 text-[#00C2FF]'
+                      : chatProcessing
+                      ? 'text-[#00C2FF]'
+                      : 'text-slate-400 hover:text-[#00C2FF] hover:bg-[#00C2FF]/5'
+                  }`}
+                >
+                  {chatProcessing ? (
+                    <Loader2 size={13} className="animate-spin text-[#00C2FF]" />
+                  ) : chatListening ? (
+                    <span className="flex items-end gap-[2px]" style={{ height: 13 }}>
+                      {[0, 130, 260].map((delay, i) => (
+                        <span key={i} className="bg-[#00C2FF] rounded-[1px] block origin-bottom"
+                          style={{ width: 2.5, height: 13, animation: `voiceBar 0.45s ease-in-out ${delay}ms infinite alternate` }} />
+                      ))}
+                    </span>
+                  ) : (
+                    <Mic size={13} />
+                  )}
+                  <span>{chatListening ? 'Escuchando…' : chatProcessing ? '' : 'Dictar'}</span>
+                </button>
+              </div>
               <button
                 onClick={() => sendQuery()}
                 disabled={!queryInput.trim() || queries.some(q => q.loading)}

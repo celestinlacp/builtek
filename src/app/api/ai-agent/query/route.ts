@@ -66,16 +66,39 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ queries: data ?? [] })
 }
 
-// [KOTA] POST /api/ai-agent/query — consulta RAG
+const GENERAL_SYSTEM = `Eres Kota, agente de inteligencia artificial especializado en la industria de la construcción AEC (Arquitectura, Ingeniería, Construcción) y en la plataforma Builtek.
+
+Builtek es un SaaS de gestión de proyectos y control documental para obra civil e infraestructura en LATAM. Sus módulos incluyen: Tareas (TaskBoard), Documentos, Drive, Oficios, Bitácora de fotos, Agente Kota de extracción de metrados, y administración de workspace.
+
+Cuando no hay un proyecto seleccionado, respondes desde tu conocimiento general de construcción AEC y de la plataforma Builtek. Eres conciso, directo y útil.`
+
+// [KOTA] POST /api/ai-agent/query — consulta RAG (projectId opcional)
 export async function POST(req: NextRequest) {
   const auth = await getOwner()
   if (!auth) return NextResponse.json({ error: 'Solo el Owner puede usar Kota' }, { status: 403 })
 
   const { projectId, question } = await req.json()
-  if (!projectId) return NextResponse.json({ error: 'Falta projectId' }, { status: 400 })
   if (!question?.trim()) return NextResponse.json({ error: 'Falta la pregunta' }, { status: 400 })
 
   const admin = getAdminClient()
+
+  // Sin proyecto → modo general
+  if (!projectId) {
+    try {
+      const response = await claude.messages.create({
+        model:      CLAUDE_MODEL,
+        max_tokens: 1024,
+        system:     GENERAL_SYSTEM,
+        messages:   [{ role: 'user', content: question.trim() }],
+      })
+      const textBlock = response.content.find(b => b.type === 'text')
+      const answer = textBlock?.type === 'text' ? textBlock.text.trim() : 'Sin respuesta'
+      return NextResponse.json({ answer, sources: [] })
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Error inesperado'
+      return NextResponse.json({ error: message }, { status: 500 })
+    }
+  }
 
   // 1. Extracciones aprobadas del proyecto
   const { data: extractions } = await admin
@@ -93,7 +116,6 @@ export async function POST(req: NextRequest) {
     .single()
 
   if (!extractions?.length) {
-    // Si hay kota_data puede responder sobre datos técnicos aunque no haya extracciones
     const hasKotaData = proj?.kota_data && Object.keys((proj.kota_data as any)?.campos_comunes ?? {}).length > 0
     if (!hasKotaData) {
       return NextResponse.json({
