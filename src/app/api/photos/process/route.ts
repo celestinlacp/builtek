@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdmin } from '@supabase/supabase-js'
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getR2Client, R2_BUCKET, r2IsConfigured } from '@/lib/r2/client'
+import { Readable } from 'stream'
 
 function getAdminClient() {
   return createAdmin(
@@ -11,16 +12,6 @@ function getAdminClient() {
   )
 }
 
-async function streamToBuffer(stream: ReadableStream): Promise<Buffer> {
-  const reader = stream.getReader()
-  const chunks: Uint8Array[] = []
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    chunks.push(value)
-  }
-  return Buffer.concat(chunks)
-}
 
 async function processPhotoBackground(params: {
   workspaceId: string
@@ -58,12 +49,17 @@ async function processPhotoBackground(params: {
     const getResult = await r2.send(getCmd)
     if (!getResult.Body) throw new Error('No se pudo descargar el original')
 
-    const originalBuffer = await streamToBuffer(getResult.Body as ReadableStream)
+    const readable = getResult.Body as unknown as Readable
+    const chunks: Buffer[] = []
+    for await (const chunk of readable) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array))
+    }
+    const originalBuffer = Buffer.concat(chunks)
 
     // Generate WebP thumbnail 400px with Sharp
     const sharp = (await import('sharp')).default
     const thumbnailBuffer = await sharp(originalBuffer)
-      .resize(400, undefined, { withoutEnlargement: true, fit: 'inside' })
+      .resize(800, undefined, { withoutEnlargement: true, fit: 'inside' })
       .webp({ quality: 85 })
       .toBuffer()
 
@@ -136,8 +132,7 @@ export async function POST(req: NextRequest) {
 
   if (!member) return NextResponse.json({ error: 'Sin acceso al workspace' }, { status: 403 })
 
-  // Fire and forget — respond 202 immediately
-  processPhotoBackground({
+  await processPhotoBackground({
     workspaceId,
     projectId: projectId ?? null,
     photoId,
@@ -148,7 +143,7 @@ export async function POST(req: NextRequest) {
     width: width ?? null,
     height: height ?? null,
     exifData: exifData ?? null,
-  }).catch(console.error)
+  })
 
   return NextResponse.json({ accepted: true }, { status: 202 })
 }
