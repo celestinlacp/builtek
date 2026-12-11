@@ -1,11 +1,21 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { X, ChevronDown, Search } from 'lucide-react'
+import { X, ChevronDown, Search, Mic, MicOff, Loader2 } from 'lucide-react'
 import { createTask } from './actions'
 import { Project } from '@/types'
 
 type Member = { user_id: string; full_name: string | null }
+
+type ParsedTask = {
+  name?: string
+  project_id?: string | null
+  specialty?: string | null
+  priority?: 'low' | 'medium' | 'high' | 'urgent'
+  due_date?: string | null
+  assignee_ids?: string[]
+  error?: string
+}
 
 export default function NewTaskModal({
   projects, specialties, members, onClose
@@ -17,10 +27,35 @@ export default function NewTaskModal({
 }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Controlled form fields
+  const [name, setName]               = useState('')
+  const [projectId, setProjectId]     = useState('')
+  const [specialty, setSpecialty]     = useState('')
+  const [priority, setPriority]       = useState('medium')
+  const [dueDate, setDueDate]         = useState('')
+  const [description, setDescription] = useState('')
+
+  // Assignees (already controlled)
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([])
-  const [assigneeOpen, setAssigneeOpen] = useState(false)
-  const [assigneeSearch, setAssigneeSearch] = useState('')
+  const [assigneeOpen, setAssigneeOpen]           = useState(false)
+  const [assigneeSearch, setAssigneeSearch]       = useState('')
   const assigneeRef = useRef<HTMLDivElement>(null)
+
+  // Voice input
+  const [speechSupported, setSpeechSupported] = useState(false)
+  const [isListening, setIsListening]         = useState(false)
+  const [isParsing, setIsParsing]             = useState(false)
+  const [voiceError, setVoiceError]           = useState<string | null>(null)
+  const [transcript, setTranscript]           = useState<string | null>(null)
+  const recognitionRef                        = useRef<any>(null)
+
+  useEffect(() => {
+    setSpeechSupported(
+      typeof window !== 'undefined' &&
+      ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
+    )
+  }, [])
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -38,46 +73,150 @@ export default function NewTaskModal({
     )
   }
 
+  async function handleVoice() {
+    if (isListening) { recognitionRef.current?.stop(); return }
+    setVoiceError(null)
+    setTranscript(null)
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    const recognition = new SR()
+    recognition.lang = 'es-MX'
+    recognition.interimResults = false
+    recognition.onstart = () => setIsListening(true)
+    recognition.onend   = () => setIsListening(false)
+    recognition.onerror = () => { setIsListening(false); setVoiceError('No se pudo capturar audio. Verifica los permisos del micrófono.') }
+    recognition.onresult = async (e: any) => {
+      const text: string = e.results[0][0].transcript
+      setTranscript(text)
+      setIsParsing(true)
+      try {
+        const res = await fetch('/api/tasks/voice-parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transcript: text,
+            today: new Date().toISOString().split('T')[0],
+            projects: projects.map(p => ({ id: p.id, name: p.name })),
+            members,
+            specialties,
+          }),
+        })
+        const parsed: ParsedTask = await res.json()
+        if (parsed.error) { setVoiceError('No pude interpretar la instrucción. Intenta de nuevo.'); return }
+        if (parsed.name)                    setName(parsed.name)
+        if (parsed.project_id)              setProjectId(parsed.project_id)
+        if (parsed.specialty)               setSpecialty(parsed.specialty)
+        if (parsed.priority)                setPriority(parsed.priority)
+        if (parsed.due_date)                setDueDate(parsed.due_date)
+        if (parsed.assignee_ids?.length)    setSelectedAssignees(parsed.assignee_ids.slice(0, 2))
+      } catch {
+        setVoiceError('Error al interpretar la instrucción.')
+      } finally {
+        setIsParsing(false)
+      }
+    }
+    recognitionRef.current = recognition
+    recognition.start()
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    const result = await createTask(new FormData(e.currentTarget))
+    const fd = new FormData()
+    fd.set('name', name)
+    fd.set('project_id', projectId)
+    if (specialty) fd.set('specialty', specialty)
+    fd.set('priority', priority)
+    if (dueDate) fd.set('due_date', dueDate)
+    if (description) fd.set('description', description)
+    selectedAssignees.forEach(id => fd.append('assignee_ids', id))
+    const result = await createTask(fd)
     if (result?.error) { setError(result.error); setLoading(false) }
     else onClose()
   }
+
+  const inputCls = 'w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="text-base font-bold text-[#1A2744]">Nueva tarea</h2>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100">
-            <X className="w-4 h-4 text-slate-500" />
-          </button>
+          <div className="flex items-center gap-2">
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={handleVoice}
+                disabled={isParsing}
+                title={isListening ? 'Detener grabación' : 'Dictar tarea por voz'}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
+                  isListening
+                    ? 'bg-red-50 text-red-500 animate-pulse'
+                    : isParsing
+                    ? 'bg-slate-100 text-slate-400'
+                    : 'bg-slate-100 text-slate-500 hover:bg-[#00C2FF]/10 hover:text-[#00C2FF]'
+                }`}
+              >
+                {isParsing
+                  ? <><Loader2 size={14} className="animate-spin" /><span>Interpretando...</span></>
+                  : isListening
+                  ? <><MicOff size={14} /><span>Detener</span></>
+                  : <><Mic size={14} /><span>Dictar</span></>
+                }
+              </button>
+            )}
+            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100">
+              <X className="w-4 h-4 text-slate-500" />
+            </button>
+          </div>
         </div>
+
+        {/* Transcript feedback */}
+        {transcript && !isParsing && (
+          <div className="px-6 py-2 bg-slate-50 border-b border-slate-100 text-xs text-slate-500 italic truncate">
+            "{transcript}"
+          </div>
+        )}
+        {voiceError && (
+          <div className="px-6 py-2 bg-red-50 border-b border-red-100 text-xs text-red-500">
+            {voiceError}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Nombre *</label>
-            <input name="name" required placeholder="Ej: Revisión de planos geométricos Tramo A"
-              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]" />
+            <input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              required
+              placeholder="Ej: Revisión de planos geométricos Tramo A"
+              className={inputCls}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Proyecto *</label>
-              <select name="project_id" required
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]">
+              <select
+                value={projectId}
+                onChange={e => setProjectId(e.target.value)}
+                required
+                className={inputCls}
+              >
                 <option value="">Seleccionar...</option>
                 {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Especialidad</label>
-              <select name="specialty"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]">
+              <select
+                value={specialty}
+                onChange={e => setSpecialty(e.target.value)}
+                className={inputCls}
+              >
                 <option value="">Sin especialidad</option>
                 {specialties.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -87,8 +226,11 @@ export default function NewTaskModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Prioridad</label>
-              <select name="priority" defaultValue="medium"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]">
+              <select
+                value={priority}
+                onChange={e => setPriority(e.target.value)}
+                className={inputCls}
+              >
                 <option value="low">🟢 Baja</option>
                 <option value="medium">🟡 Media</option>
                 <option value="high">🟠 Alta</option>
@@ -97,8 +239,12 @@ export default function NewTaskModal({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Fecha límite</label>
-              <input name="due_date" type="date"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]" />
+              <input
+                value={dueDate}
+                onChange={e => setDueDate(e.target.value)}
+                type="date"
+                className={inputCls}
+              />
             </div>
           </div>
 
@@ -116,7 +262,6 @@ export default function NewTaskModal({
                   <span className="text-slate-400 font-normal normal-case tracking-normal">máx. 2</span>
                 </label>
                 <div className="relative" ref={assigneeRef}>
-                  {/* Trigger */}
                   <button type="button" onClick={() => setAssigneeOpen(v => !v)}
                     className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF]">
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -138,7 +283,6 @@ export default function NewTaskModal({
                     <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform duration-150 ${assigneeOpen ? 'rotate-180' : ''}`} />
                   </button>
 
-                  {/* Dropdown */}
                   {assigneeOpen && (
                     <div className="absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg">
                       <div className="p-2 border-b border-slate-100">
@@ -178,17 +322,19 @@ export default function NewTaskModal({
                     </div>
                   )}
                 </div>
-                {selectedAssignees.map(uid => (
-                  <input key={uid} type="hidden" name="assignee_ids" value={uid} />
-                ))}
               </div>
             )
           })()}
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Descripción</label>
-            <textarea name="description" rows={3} placeholder="Detalles adicionales de la tarea..."
-              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#00C2FF]/50 focus:border-[#00C2FF] resize-none" />
+            <textarea
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              rows={3}
+              placeholder="Detalles adicionales de la tarea..."
+              className={`${inputCls} resize-none`}
+            />
           </div>
 
           {error && <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-600">{error}</div>}
