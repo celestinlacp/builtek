@@ -332,13 +332,13 @@ function OficioModal({
   const [taskDueDate,      setTaskDueDate]      = useState('')
   const [taskDescription,  setTaskDescription]  = useState('')
 
-  // Voice input
-  const [isListening,     setIsListening]     = useState(false)
-  const [isMicProcessing, setIsMicProcessing] = useState(false)
+  // Voice input — activeField tracks WHICH field is recording, not just whether one is
+  const [activeField,     setActiveField]     = useState<string | null>(null)
+  const [processingField, setProcessingField] = useState<string | null>(null)
   const recognitionRef = useRef<any>(null)
 
-  function toggleVoice(setter: (v: string) => void, currentValue: string) {
-    if (isListening) {
+  function toggleVoice(fieldId: string, setter: (v: string) => void, currentValue: string) {
+    if (activeField === fieldId) {
       recognitionRef.current?.stop()
       return
     }
@@ -347,12 +347,12 @@ function OficioModal({
     const recognition = new SpeechRecognition()
     recognition.lang = 'es-MX'
     recognition.interimResults = false
-    recognition.onstart      = () => { setIsListening(true); setIsMicProcessing(false) }
-    recognition.onspeechend  = () => { setIsListening(false); setIsMicProcessing(true) }
-    recognition.onend        = () => { setIsListening(false); setIsMicProcessing(false) }
-    recognition.onerror      = () => { setIsListening(false); setIsMicProcessing(false) }
-    recognition.onresult     = (e: any) => {
-      setIsMicProcessing(false)
+    recognition.onstart     = () => { setActiveField(fieldId); setProcessingField(null) }
+    recognition.onspeechend = () => { setActiveField(null); setProcessingField(fieldId) }
+    recognition.onend       = () => { setActiveField(null); setProcessingField(null) }
+    recognition.onerror     = () => { setActiveField(null); setProcessingField(null) }
+    recognition.onresult    = (e: any) => {
+      setProcessingField(null)
       const transcript = e.results[0][0].transcript
       setter(currentValue ? currentValue + ' ' + transcript : transcript)
     }
@@ -360,10 +360,9 @@ function OficioModal({
     recognition.start()
   }
 
-  // Renders the mic button icon based on voice state
-  function micIcon(size = 16) {
-    if (isMicProcessing) return <Loader2 size={size} className="animate-spin text-[#00C2FF]" />
-    if (isListening) return (
+  function micIcon(fieldId: string, size = 16) {
+    if (processingField === fieldId) return <Loader2 size={size} className="animate-spin text-[#00C2FF]" />
+    if (activeField === fieldId) return (
       <span className="flex items-end gap-[2px]" style={{ height: size }}>
         {[0, 130, 260].map((delay, i) => (
           <span key={i} className="bg-[#00C2FF] rounded-[1px] block origin-bottom"
@@ -374,10 +373,10 @@ function OficioModal({
     return <Mic size={size} />
   }
 
-  function micBtnCls() {
+  function micBtnCls(fieldId: string) {
     return `absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md transition-colors ${
-      isListening ? 'bg-[#00C2FF]/10 text-[#00C2FF]' :
-      isMicProcessing ? 'text-[#00C2FF]' :
+      activeField === fieldId     ? 'bg-[#00C2FF]/10 text-[#00C2FF]' :
+      processingField === fieldId ? 'text-[#00C2FF]' :
       'text-slate-400 hover:text-[#00C2FF] hover:bg-[#00C2FF]/5'
     }`
   }
@@ -817,8 +816,8 @@ function OficioModal({
             <div className="relative">
               <input value={tema} onChange={e => setTema(e.target.value)}
                 placeholder="Ej: Geometría horizontal, Señalética vial, Proyecto ejecutivo" className={`${inputCls} pr-10`} />
-              <button type="button" onClick={() => toggleVoice(setTema, tema)} title="Dictar por voz" className={micBtnCls()}>
-                {micIcon()}
+              <button type="button" onClick={() => toggleVoice('tema', setTema, tema)} title="Dictar por voz" className={micBtnCls('tema')}>
+                {micIcon('tema')}
               </button>
             </div>
           </div>
@@ -829,8 +828,8 @@ function OficioModal({
             <div className="relative">
               <input value={asunto} onChange={e => setAsunto(e.target.value)} required
                 placeholder="Descripción del asunto..." className={`${inputCls} pr-10`} />
-              <button type="button" onClick={() => toggleVoice(setAsunto, asunto)} title="Dictar por voz" className={micBtnCls()}>
-                {micIcon()}
+              <button type="button" onClick={() => toggleVoice('asunto', setAsunto, asunto)} title="Dictar por voz" className={micBtnCls('asunto')}>
+                {micIcon('asunto')}
               </button>
             </div>
           </div>
@@ -946,11 +945,11 @@ function OficioModal({
                       />
                       <button
                         type="button"
-                        onClick={() => toggleVoice(setTaskName, taskName)}
+                        onClick={() => toggleVoice('taskName', setTaskName, taskName)}
                         title="Dictar por voz"
-                        className={micBtnCls()}
+                        className={micBtnCls('taskName')}
                       >
-                        {micIcon()}
+                        {micIcon('taskName')}
                       </button>
                     </div>
                   </div>
@@ -1031,11 +1030,11 @@ function OficioModal({
                       />
                       <button
                         type="button"
-                        onClick={() => toggleVoice(setTaskName, taskName)}
+                        onClick={() => toggleVoice('taskName', setTaskName, taskName)}
                         title="Dictar por voz"
-                        className={micBtnCls()}
+                        className={micBtnCls('taskName')}
                       >
-                        {micIcon()}
+                        {micIcon('taskName')}
                       </button>
                     </div>
                   </div>
