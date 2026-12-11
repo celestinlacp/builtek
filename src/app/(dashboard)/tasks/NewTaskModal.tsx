@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { X, ChevronDown, Search, Mic, MicOff, Loader2 } from 'lucide-react'
+import { X, ChevronDown, Search, Mic, Loader2 } from 'lucide-react'
 import { createTask } from './actions'
 import { Project } from '@/types'
 
@@ -81,9 +81,10 @@ export default function NewTaskModal({
     const recognition = new SR()
     recognition.lang = 'es-MX'
     recognition.interimResults = false
-    recognition.onstart = () => setIsListening(true)
-    recognition.onend   = () => setIsListening(false)
-    recognition.onerror = () => { setIsListening(false); setVoiceError('No se pudo capturar audio. Verifica los permisos del micrófono.') }
+    recognition.onstart     = () => { setIsListening(true); setIsParsing(false) }
+    recognition.onspeechend = () => setIsListening(false)
+    recognition.onend       = () => setIsListening(false)
+    recognition.onerror     = () => { setIsListening(false); setIsParsing(false); setVoiceError('No se pudo capturar audio. Verifica los permisos del micrófono.') }
     recognition.onresult = async (e: any) => {
       const text: string = e.results[0][0].transcript
       setTranscript(text)
@@ -153,18 +154,27 @@ export default function NewTaskModal({
                 title={isListening ? 'Detener grabación' : 'Dictar tarea por voz'}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
                   isListening
-                    ? 'bg-red-50 text-red-500 animate-pulse'
+                    ? 'bg-[#00C2FF]/10 text-[#00C2FF]'
                     : isParsing
-                    ? 'bg-slate-100 text-slate-400'
+                    ? 'bg-slate-100 text-slate-500'
                     : 'bg-slate-100 text-slate-500 hover:bg-[#00C2FF]/10 hover:text-[#00C2FF]'
                 }`}
               >
-                {isParsing
-                  ? <><Loader2 size={14} className="animate-spin" /><span>Interpretando...</span></>
-                  : isListening
-                  ? <><MicOff size={14} /><span>Detener</span></>
-                  : <><Mic size={14} /><span>Dictar</span></>
-                }
+                {isParsing ? (
+                  <><Loader2 size={14} className="animate-spin text-[#00C2FF]" /><span className="text-[#00C2FF]">Interpretando...</span></>
+                ) : isListening ? (
+                  <>
+                    <span className="flex items-end gap-[2px]" style={{ height: 14 }}>
+                      {[0, 130, 260].map((delay, i) => (
+                        <span key={i} className="bg-[#00C2FF] rounded-[1px] block origin-bottom"
+                          style={{ width: 3, height: 14, animation: `voiceBar 0.45s ease-in-out ${delay}ms infinite alternate` }} />
+                      ))}
+                    </span>
+                    <span>Escuchando...</span>
+                  </>
+                ) : (
+                  <><Mic size={14} /><span>Dictar</span></>
+                )}
               </button>
             )}
             <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100">

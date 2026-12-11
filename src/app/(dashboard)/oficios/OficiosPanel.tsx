@@ -7,7 +7,7 @@ import {
   FileText, Filter, ChevronDown, ChevronUp, Check, ArrowDownToLine,
   ArrowUpFromLine, Search, Sparkles, Download, Link, GitBranch,
   Paperclip, ExternalLink, Tag, LayoutList, Calendar, CalendarDays,
-  ChevronRight, CheckCircle2, Mic, MicOff
+  ChevronRight, CheckCircle2, Mic
 } from 'lucide-react'
 import { createOficio, updateOficio, deleteOficio, deleteOficios, updateOficioStatus, responderOficio, addOficioAntecedente, removeOficioAntecedente, addOficioAnexo, removeOficioAnexo, createTaskFromOficio } from './actions'
 import TrazabilidadView from './TrazabilidadView'
@@ -333,7 +333,8 @@ function OficioModal({
   const [taskDescription,  setTaskDescription]  = useState('')
 
   // Voice input
-  const [isListening, setIsListening] = useState(false)
+  const [isListening,     setIsListening]     = useState(false)
+  const [isMicProcessing, setIsMicProcessing] = useState(false)
   const recognitionRef = useRef<any>(null)
 
   function toggleVoice(setter: (v: string) => void, currentValue: string) {
@@ -346,14 +347,39 @@ function OficioModal({
     const recognition = new SpeechRecognition()
     recognition.lang = 'es-MX'
     recognition.interimResults = false
-    recognition.onstart = () => setIsListening(true)
-    recognition.onend = () => setIsListening(false)
-    recognition.onresult = (e: any) => {
+    recognition.onstart      = () => { setIsListening(true); setIsMicProcessing(false) }
+    recognition.onspeechend  = () => { setIsListening(false); setIsMicProcessing(true) }
+    recognition.onend        = () => { setIsListening(false); setIsMicProcessing(false) }
+    recognition.onerror      = () => { setIsListening(false); setIsMicProcessing(false) }
+    recognition.onresult     = (e: any) => {
+      setIsMicProcessing(false)
       const transcript = e.results[0][0].transcript
       setter(currentValue ? currentValue + ' ' + transcript : transcript)
     }
     recognitionRef.current = recognition
     recognition.start()
+  }
+
+  // Renders the mic button icon based on voice state
+  function micIcon(size = 16) {
+    if (isMicProcessing) return <Loader2 size={size} className="animate-spin text-[#00C2FF]" />
+    if (isListening) return (
+      <span className="flex items-end gap-[2px]" style={{ height: size }}>
+        {[0, 130, 260].map((delay, i) => (
+          <span key={i} className="bg-[#00C2FF] rounded-[1px] block origin-bottom"
+            style={{ width: 3, height: size, animation: `voiceBar 0.45s ease-in-out ${delay}ms infinite alternate` }} />
+        ))}
+      </span>
+    )
+    return <Mic size={size} />
+  }
+
+  function micBtnCls() {
+    return `absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md transition-colors ${
+      isListening ? 'bg-[#00C2FF]/10 text-[#00C2FF]' :
+      isMicProcessing ? 'text-[#00C2FF]' :
+      'text-slate-400 hover:text-[#00C2FF] hover:bg-[#00C2FF]/5'
+    }`
   }
 
   // Antecedentes
@@ -791,9 +817,8 @@ function OficioModal({
             <div className="relative">
               <input value={tema} onChange={e => setTema(e.target.value)}
                 placeholder="Ej: Geometría horizontal, Señalética vial, Proyecto ejecutivo" className={`${inputCls} pr-10`} />
-              <button type="button" onClick={() => toggleVoice(setTema, tema)} title="Dictar por voz"
-                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}>
-                {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+              <button type="button" onClick={() => toggleVoice(setTema, tema)} title="Dictar por voz" className={micBtnCls()}>
+                {micIcon()}
               </button>
             </div>
           </div>
@@ -804,9 +829,8 @@ function OficioModal({
             <div className="relative">
               <input value={asunto} onChange={e => setAsunto(e.target.value)} required
                 placeholder="Descripción del asunto..." className={`${inputCls} pr-10`} />
-              <button type="button" onClick={() => toggleVoice(setAsunto, asunto)} title="Dictar por voz"
-                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}>
-                {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+              <button type="button" onClick={() => toggleVoice(setAsunto, asunto)} title="Dictar por voz" className={micBtnCls()}>
+                {micIcon()}
               </button>
             </div>
           </div>
@@ -924,9 +948,9 @@ function OficioModal({
                         type="button"
                         onClick={() => toggleVoice(setTaskName, taskName)}
                         title="Dictar por voz"
-                        className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}
+                        className={micBtnCls()}
                       >
-                        {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                        {micIcon()}
                       </button>
                     </div>
                   </div>
@@ -1009,9 +1033,9 @@ function OficioModal({
                         type="button"
                         onClick={() => toggleVoice(setTaskName, taskName)}
                         title="Dictar por voz"
-                        className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}
+                        className={micBtnCls()}
                       >
-                        {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                        {micIcon()}
                       </button>
                     </div>
                   </div>
