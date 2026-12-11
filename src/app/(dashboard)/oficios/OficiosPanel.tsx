@@ -7,7 +7,7 @@ import {
   FileText, Filter, ChevronDown, ChevronUp, Check, ArrowDownToLine,
   ArrowUpFromLine, Search, Sparkles, Download, Link, GitBranch,
   Paperclip, ExternalLink, Tag, LayoutList, Calendar, CalendarDays,
-  ChevronRight, CheckCircle2
+  ChevronRight, CheckCircle2, Mic, MicOff
 } from 'lucide-react'
 import { createOficio, updateOficio, deleteOficio, deleteOficios, updateOficioStatus, responderOficio, addOficioAntecedente, removeOficioAntecedente, addOficioAnexo, removeOficioAnexo, createTaskFromOficio } from './actions'
 import TrazabilidadView from './TrazabilidadView'
@@ -331,6 +331,30 @@ function OficioModal({
   const [taskPriority,     setTaskPriority]     = useState('medium')
   const [taskDueDate,      setTaskDueDate]      = useState('')
   const [taskDescription,  setTaskDescription]  = useState('')
+
+  // Voice input
+  const [isListening, setIsListening] = useState(false)
+  const recognitionRef = useRef<any>(null)
+
+  function toggleVoice(setter: (v: string) => void, currentValue: string) {
+    if (isListening) {
+      recognitionRef.current?.stop()
+      return
+    }
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SpeechRecognition) return
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'es-MX'
+    recognition.interimResults = false
+    recognition.onstart = () => setIsListening(true)
+    recognition.onend = () => setIsListening(false)
+    recognition.onresult = (e: any) => {
+      const transcript = e.results[0][0].transcript
+      setter(currentValue ? currentValue + ' ' + transcript : transcript)
+    }
+    recognitionRef.current = recognition
+    recognition.start()
+  }
 
   // Antecedentes
   const [antecedentes,    setAntecedentes]    = useState<Antecedente[]>(initialAntecedentes)
@@ -877,12 +901,22 @@ function OficioModal({
                 <div className="space-y-3 pt-1">
                   <div>
                     <label className={labelCls}>Nombre de la tarea</label>
-                    <input
-                      value={taskName}
-                      onChange={e => setTaskName(e.target.value)}
-                      placeholder="Nombre de la tarea..."
-                      className={inputCls}
-                    />
+                    <div className="relative">
+                      <input
+                        value={taskName}
+                        onChange={e => setTaskName(e.target.value)}
+                        placeholder="Nombre de la tarea..."
+                        className={`${inputCls} pr-10`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleVoice(setTaskName, taskName)}
+                        title="Dictar por voz"
+                        className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}
+                      >
+                        {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -952,7 +986,22 @@ function OficioModal({
                 <div className="space-y-3 pt-1">
                   <div>
                     <label className={labelCls}>Nombre de la tarea</label>
-                    <input value={taskName} onChange={e => setTaskName(e.target.value)} placeholder="Nombre de la tarea..." className={inputCls} />
+                    <div className="relative">
+                      <input
+                        value={taskName}
+                        onChange={e => setTaskName(e.target.value)}
+                        placeholder="Nombre de la tarea..."
+                        className={`${inputCls} pr-10`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleVoice(setTaskName, taskName)}
+                        title="Dictar por voz"
+                        className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${isListening ? 'text-red-500 animate-pulse' : 'text-slate-400 hover:text-[#00C2FF]'}`}
+                      >
+                        {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -1520,9 +1569,9 @@ function RespuestaModal({ oficio, workspaceId, onClose }: {
 
 function EstadoDropdown({ oficio, workspaceId }: { oficio: Oficio; workspaceId: string }) {
   const [open,          setOpen]          = useState(false)
-  const [loading,       setLoading]       = useState(false)
   const [showRespuesta, setShowRespuesta] = useState(false)
   const [dropdownPos,   setDropdownPos]   = useState({ top: 0, left: 0 })
+  const [localEstado,   setLocalEstado]   = useState(oficio.estado)
   const btnRef = useRef<HTMLButtonElement>(null)
 
   function handleOpen() {
@@ -1539,20 +1588,20 @@ function EstadoDropdown({ oficio, workspaceId }: { oficio: Oficio; workspaceId: 
       setShowRespuesta(true)
       return
     }
-    setLoading(true); setOpen(false)
-    await updateOficioStatus(oficio.id, estado)
-    setLoading(false)
+    setOpen(false)
+    setLocalEstado(estado)
+    const result = await updateOficioStatus(oficio.id, estado)
+    if (result?.error) setLocalEstado(oficio.estado)
   }
 
-  const cfg = ESTADO_CONFIG[oficio.estado] || ESTADO_CONFIG.pendiente
+  const cfg = ESTADO_CONFIG[localEstado as keyof typeof ESTADO_CONFIG] || ESTADO_CONFIG.pendiente
 
   return (
     <div className="relative">
       <button
         ref={btnRef}
         onClick={handleOpen}
-        disabled={loading}
-        className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap transition-opacity disabled:opacity-50 ${cfg.color}`}
+        className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${cfg.color}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
         {cfg.label}
@@ -1574,7 +1623,7 @@ function EstadoDropdown({ oficio, workspaceId }: { oficio: Oficio; workspaceId: 
                 <span className={`w-2 h-2 rounded-full ${c.dot}`} />
                 {c.label}
                 {key === 'respondido' && <ArrowUpFromLine className="w-3 h-3 ml-auto text-slate-300" />}
-                {key === oficio.estado && key !== 'respondido' && <Check className="w-3 h-3 ml-auto text-[#00C2FF]" />}
+                {key === localEstado && key !== 'respondido' && <Check className="w-3 h-3 ml-auto text-[#00C2FF]" />}
               </button>
             ))}
           </div>
